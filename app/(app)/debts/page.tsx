@@ -270,6 +270,7 @@ export default function DebtsPage() {
               <div>
                 <label className="text-xs font-semibold text-[var(--text)]">Customer Name <span className="text-[var(--danger)]">*</span></label>
                 <Input
+                  id="customer-name"
                   placeholder="e.g. Mama Ngozi"
                   value={newCustName}
                   onChange={(e) => setNewCustName(e.target.value)}
@@ -280,6 +281,7 @@ export default function DebtsPage() {
               <div>
                 <label className="text-xs font-semibold text-[var(--text)]">Phone Number (optional)</label>
                 <Input
+                  id="customer-phone"
                   placeholder="08012345678"
                   value={newCustPhone}
                   onChange={(e) => setNewCustPhone(e.target.value)}

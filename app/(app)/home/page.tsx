@@ -367,7 +367,7 @@ export default function HomePage() {
         <h2 id="today-strip-heading" className="sr-only">Today&apos;s Performance</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {/* Revenue */}
-          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--r-md)] p-4">
+          <div data-metric="revenue" className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--r-md)] p-4">
             <div className="text-xs font-medium text-[var(--text-muted)]">Today&apos;s Revenue</div>
             <div className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] tabular-nums">
               {formatMoney(todaySalesAmountMinor)}
@@ -378,7 +378,7 @@ export default function HomePage() {
           </div>
 
           {/* Sales Count */}
-          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--r-md)] p-4">
+          <div data-metric="sales-count" className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--r-md)] p-4">
             <div className="text-xs font-medium text-[var(--text-muted)]">Sales Count</div>
             <div className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)] tabular-nums">
               {todaySalesCount}
@@ -389,7 +389,7 @@ export default function HomePage() {
           </div>
 
           {/* Credit Given */}
-          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--r-md)] p-4">
+          <div data-metric="credit-given" className="bg-[var(--surface)] border border-[var(--border)] rounded-[var(--r-md)] p-4">
             <div className="text-xs font-medium text-[var(--text-muted)]">Credit Given Today</div>
             <div className="mt-1 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--warning)] tabular-nums">
               {formatMoney(todayCreditGivenMinor)}
@@ -466,9 +466,14 @@ export default function HomePage() {
 
               if (item.action === 'add-item') {
                 return (
-                  <div key={idx} onClick={() => window.dispatchEvent(new CustomEvent('tallo-open-add-item'))}>
+                  <button
+                    type="button"
+                    key={idx}
+                    className="text-left w-full focus:outline-none"
+                    onClick={() => window.dispatchEvent(new CustomEvent('tallo-open-add-item'))}
+                  >
                     {content}
-                  </div>
+                  </button>
                 );
               }
               if (item.href) {
@@ -541,6 +546,7 @@ export default function HomePage() {
               return (
                 <button
                   key={item.id}
+                  data-quick-sell-tile="true"
                   onClick={() => {
                     if (!hasPrice) {
                       setPriceSheetItem(item);

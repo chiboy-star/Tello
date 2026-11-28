@@ -491,6 +491,7 @@ export function AddItemDrawer({
                   Item Name <span className="text-[var(--danger)]">*</span>
                 </label>
                 <Input
+                  id="custom-item-name"
                   required
                   placeholder="e.g. Golden Penny Sugar"
                   value={customName}
@@ -550,6 +551,7 @@ export function AddItemDrawer({
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-[var(--text)]">Selling Price (₦)</label>
                   <Input
+                    id="custom-item-price"
                     type="number"
                     inputMode="decimal"
                     placeholder="0.00"
@@ -582,6 +584,7 @@ export function AddItemDrawer({
                   Opening Stock ({customUnit || 'units'})
                 </label>
                 <Input
+                  id="custom-item-stock"
                   type="number"
                   inputMode="numeric"
                   placeholder="0 (starts empty if left blank)"

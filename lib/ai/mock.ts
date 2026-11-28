@@ -97,12 +97,24 @@ export class MockProvider implements AiProvider {
       };
     }
 
+    let matchedName = 'Indomie Chicken';
+    if (input.catalogContext && input.catalogContext.length > 0) {
+      const found = input.catalogContext.find((c) =>
+        rawText.toLowerCase().includes(c.name.toLowerCase())
+      );
+      if (found) {
+        matchedName = found.name;
+      } else {
+        matchedName = input.catalogContext[0].name;
+      }
+    }
+
     return {
       transcript: rawText || '3 Indomie 1500 cash',
       entries: [
         {
           type: 'sale',
-          itemText: 'Indomie Chicken',
+          itemText: matchedName,
           quantity: 3,
           unitAmount: 500,
           totalAmount: 1500,

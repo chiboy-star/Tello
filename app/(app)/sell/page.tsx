@@ -1001,6 +1001,7 @@ export default function SellPage() {
                 </div>
                 <div className="flex gap-2">
                   <Input
+                    id="ai-parse-text"
                     placeholder="Describe transaction... e.g. 3 Indomie 500 cash"
                     value={freeText}
                     onChange={(e) => setFreeText(e.target.value)}

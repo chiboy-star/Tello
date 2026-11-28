@@ -6,14 +6,19 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
     test.setTimeout(90000);
     await setupTestUserSession(page);
 
-    // Navigate to Home
+    // Navigate to Home and wait for live dashboard data response
+    const dashboardPromise = page.waitForResponse(
+      (resp) => resp.url().includes('/api/dashboard') && resp.status() === 200,
+      { timeout: 20000 }
+    ).catch(() => null);
     await page.goto('/home');
     await page.waitForSelector('h1:has-text("Good ")', { timeout: 15000 });
+    await dashboardPromise;
 
     // Locate metric cards
-    const revenueCard = page.locator('div:has-text("Today\'s Revenue")').locator('..');
-    const salesCountCard = page.locator('div:has-text("Sales Count")').locator('..');
-    const creditGivenCard = page.locator('div:has-text("Credit Given")').locator('..');
+    const revenueCard = page.locator('[data-metric="revenue"]');
+    const salesCountCard = page.locator('[data-metric="sales-count"]');
+    const creditGivenCard = page.locator('[data-metric="credit-given"]');
 
     // Wait for initial values to load
     await expect(revenueCard).toBeVisible();
@@ -21,19 +26,17 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
     await expect(creditGivenCard).toBeVisible();
 
     const getMetricText = async (locator: any) => {
-      const p = locator.locator('p.text-2xl, p.tabular-nums, p.font-bold').first();
-      return (await p.textContent()) || '';
+      const el = locator.locator('.tabular-nums').first();
+      return (await el.textContent()) || '';
     };
 
-    const initialRevenueStr = await getMetricText(revenueCard);
     const initialSalesStr = await getMetricText(salesCountCard);
-    const initialCreditStr = await getMetricText(creditGivenCard);
 
     const parseCount = (s: string) => parseInt(s.replace(/[^0-9]/g, '') || '0', 10);
     const initialSales = parseCount(initialSalesStr);
 
     // 1. Quick Sell on Home
-    const quickSellTile = page.locator('button:has-text("Quick sell"), div:has-text("Quick sell")').locator('..').locator('button, div.cursor-pointer').first();
+    const quickSellTile = page.locator('[data-quick-sell-tile="true"]').first();
     if (await quickSellTile.isVisible()) {
       const clickTime = Date.now();
       await quickSellTile.click();
@@ -48,7 +51,7 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
       console.log(`[Quick Sell Latency] Metric updated in ${elapsedMs}ms`);
 
       // 2. Undo on Home
-      const undoToast = page.locator('div[role="status"]:has-text("Sold 1 ×")');
+      const undoToast = page.locator('div[role="status"]:has-text("Sold 1")');
       await expect(undoToast).toBeVisible({ timeout: 5000 });
       const undoBtn = undoToast.locator('button:has-text("Undo")');
 
@@ -66,10 +69,10 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
     }
 
     // 3. Cash Sale from /sell
-    await page.click('a[href="/sell"]');
+    await page.locator('a[href="/sell"]:visible').first().click();
     await page.waitForURL(/.*sell/, { timeout: 15000 });
 
-    const itemTile = page.locator('[data-item-tile="true"], div.cursor-pointer').first();
+    const itemTile = page.locator('[data-item-tile="true"]:has-text("₦")').first();
     await expect(itemTile).toBeVisible({ timeout: 10000 });
     await itemTile.click();
 
@@ -79,7 +82,7 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
     }
 
     // Select Cash payment
-    const cashOption = page.locator('button:has-text("Cash"), input[value="cash"]');
+    const cashOption = page.locator('button:has-text("Cash"), button:has-text("cash")').first();
     if (await cashOption.isVisible()) {
       await cashOption.click();
     }
@@ -87,7 +90,7 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
     await page.waitForSelector('text=Sale recorded', { timeout: 10000 });
 
     // Navigate back to Home
-    await page.click('a[href="/home"]');
+    await page.locator('a[href="/home"]:visible').first().click();
     await page.waitForURL(/.*home/, { timeout: 15000 });
 
     // Assert sales count increased
@@ -97,7 +100,7 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
     }, { timeout: 5000 }).toBeGreaterThan(initialSales);
 
     // 4. Credit Sale from /sell
-    await page.click('a[href="/sell"]');
+    await page.locator('a[href="/sell"]:visible').first().click();
     await page.waitForURL(/.*sell/, { timeout: 15000 });
 
     await itemTile.click();
@@ -106,7 +109,7 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
     }
 
     // Select Credit payment
-    await page.click('button:has-text("Credit")');
+    await page.locator('button:has-text("Credit"), button:has-text("credit")').first().click();
     const customerInput = page.locator('input[placeholder*="customer" i], input[placeholder*="Name" i]').first();
     if (await customerInput.isVisible()) {
       await customerInput.fill('Credit Customer Audit');
@@ -115,7 +118,7 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
     await page.waitForSelector('text=Sale recorded', { timeout: 10000 });
 
     // Navigate back to Home
-    await page.click('a[href="/home"]');
+    await page.locator('a[href="/home"]:visible').first().click();
     await page.waitForURL(/.*home/, { timeout: 15000 });
 
     // Assert credit given metric increased
@@ -125,7 +128,7 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
     }, { timeout: 5000 }).toBeGreaterThan(0);
 
     // 5. Debt Payment on /debts
-    await page.click('a[href="/debts"]');
+    await page.locator('a[href="/debts"]:visible').first().click();
     await page.waitForURL(/.*debts/, { timeout: 15000 });
 
     const customerRow = page.locator('tr, div[data-customer-row="true"], a[href^="/debts/"]').first();

@@ -20,17 +20,17 @@ test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI
     await page.click('text=Retail Shop');
     await page.click('button:has-text("Next: Select Categories")');
 
-    // Onboarding step 2: Uncheck preselected categories so user starts with 0 items
-    const checkboxes = page.locator('input[type="checkbox"]');
-    const count = await checkboxes.count();
-    for (let i = 0; i < count; i++) {
-      if (await checkboxes.nth(i).isChecked()) {
-        await checkboxes.nth(i).uncheck();
-      }
-    }
+    // Onboarding step 2: Deselect Food Staples so only Everyday category remains
+    await page.click('text=Food Staples & Cooking');
     await page.click('button:has-text("Next: Pick Items")');
 
-    // Step 3: Finish setup and land on Home with 0 items
+    // Step 3: Deselect catalog items until only 1 item remains (< 5 items with no price)
+    const selectedItemTiles = page.locator('div.max-h-72 > div.bg-\\[var\\(--brand-soft\\)\\]\\/50');
+    while ((await selectedItemTiles.count()) > 1) {
+      await selectedItemTiles.last().click();
+    }
+
+    // Finish setup and land on Home
     await page.click('button:has-text("Finish Setup & Open Shop")');
     await page.waitForURL(/.*home/, { timeout: 25000 });
 
@@ -55,11 +55,11 @@ test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI
       await drawer.locator('input#custom-item-name').fill(`Checklist Item ${i}`);
       await drawer.locator('input#custom-item-price').fill('500');
       await drawer.locator('input#custom-item-stock').fill('20');
-      await drawer.locator('button:has-text("Add to Inventory")').click();
+      await drawer.locator('button:has-text("Save Custom Item")').click();
 
       if (i < 5) {
-        // Re-open drawer for next custom item
-        await page.click('button:has-text("Add Item")');
+        // Re-open drawer for next custom item via checklist action
+        await checklistCard.locator('button:has-text("Add at least 5 items")').click();
         await expect(drawer).toBeVisible();
         await drawer.locator('button:has-text("Custom Item")').click();
       }
@@ -79,7 +79,7 @@ test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI
     await page.click('button:has-text("Save Customer")');
 
     // Navigate back to Home via bottom navigation
-    await page.click('a[href="/home"]');
+    await page.locator('a[href="/home"]:visible').first().click();
     await page.waitForURL(/.*home/, { timeout: 15000 });
 
     // Assert completed count updates to 3/5 automatically
@@ -100,9 +100,10 @@ test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI
       await recordBtn.click();
     }
     await page.click('button:has-text("Confirm Sale")');
+    await page.waitForSelector('text=Sale recorded', { timeout: 10000 });
 
     // Navigate back to Home via bottom nav
-    await page.click('a[href="/home"]');
+    await page.locator('a[href="/home"]:visible').first().click();
     await page.waitForURL(/.*home/, { timeout: 15000 });
 
     // Assert completed count updates to 4/5 automatically
@@ -114,7 +115,7 @@ test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI
 
     // Click "Type" mode tab
     await page.click('button:has-text("Type")');
-    await page.fill('textarea', 'sold 1 Checklist Item 1 500');
+    await page.fill('input#ai-parse-text, input[placeholder*="Describe transaction"]', 'sold 1 Checklist Item 1 500');
     await page.click('button:has-text("Parse")');
 
     await expect(page.locator('text=Confirm Entries')).toBeVisible({ timeout: 20000 });
@@ -122,7 +123,7 @@ test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI
     await expect(page.locator('text=Sale recorded successfully')).toBeVisible({ timeout: 20000 });
 
     // Navigate back to Home via bottom nav
-    await page.click('a[href="/home"]');
+    await page.locator('a[href="/home"]:visible').first().click();
     await page.waitForURL(/.*home/, { timeout: 15000 });
 
     // When 5/5 complete, checklist section disappears completely from Home
