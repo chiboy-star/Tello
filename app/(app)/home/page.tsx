@@ -13,6 +13,7 @@ import {
   TrendingUp,
   Plus,
   PackagePlus,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatMoney } from '@/lib/domain/money';
@@ -21,6 +22,7 @@ import { useItems, useCustomers, useDashboard } from '@/lib/query/hooks';
 import dynamic from 'next/dynamic';
 import { HomeSkeleton } from '@/components/skeletons';
 const PriceSheet = dynamic(() => import('@/components/price-sheet').then((mod) => mod.PriceSheet), { ssr: false });
+import { WelcomeTour } from '@/components/welcome-tour';
 import { SectionRetryCard } from '@/components/ui/section-retry-card';
 import { invalidateAfterMutation, optimisticUpdateOnSale, optimisticUpdateOnVoid } from '@/lib/query/invalidate';
 import { 
@@ -32,16 +34,16 @@ import {
 
 export default function HomePage() {
   const queryClient = useQueryClient();
-  const { data: itemsData, isLoading: itemsLoading, isFetching: itemsFetching, error: itemsError, refetch: refetchItems } = useItems('all');
-  const { data: custData, isLoading: custLoading, isFetching: custFetching, error: custError, refetch: refetchCust } = useCustomers();
-  const { data: dashData, isLoading: dashLoading, isFetching: dashFetching, refetch: refetchDash } = useDashboard();
+  const { data: itemsData, isLoading: _itemsLoading, isFetching: itemsFetching, error: itemsError, refetch: refetchItems } = useItems('all');
+  const { data: custData, isLoading: _custLoading, isFetching: custFetching, error: custError, refetch: refetchCust } = useCustomers();
+  const { data: dashData, isLoading: _dashLoading, isFetching: dashFetching, refetch: refetchDash } = useDashboard();
 
   const items = useMemo(() => itemsData?.items || [], [itemsData]);
   const customers = useMemo(() => custData?.customers || [], [custData]);
 
-  // If cached data exists from TanStack cache or IndexedDB, render immediately without skeleton!
+  // If cached data exists from TanStack cache or IndexedDB, render immediately; otherwise render HomeSkeleton on frame 1
   const hasData = itemsData !== undefined || custData !== undefined || dashData !== undefined;
-  const loading = !hasData && (itemsLoading || custLoading || dashLoading);
+  const loading = !hasData;
   const isRefreshing = hasData && (itemsFetching || custFetching || dashFetching);
 
   const [undoEntryId, setUndoEntryId] = useState<string | null>(null);
@@ -88,6 +90,27 @@ export default function HomePage() {
   // Set Price Drawer
   const [priceSheetItem, setPriceSheetItem] = useState<any | null>(null);
   const [priceSheetOpen, setPriceSheetOpen] = useState(false);
+
+  // Welcome Tour & First Sale Guide state
+  const [showTour, setShowTour] = useState(false);
+  const [firstSaleDismissed, setFirstSaleDismissed] = useState(false);
+
+  useEffect(() => {
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const forceTour = searchParams.get('tour') === '1';
+      const tourSeen = localStorage.getItem('tallo.tour_seen');
+      if (forceTour || !tourSeen) {
+        setShowTour(true);
+      }
+      if (localStorage.getItem('tallo.first_sale_dismissed') === '1') {
+        setFirstSaleDismissed(true);
+      }
+    } catch {}
+  }, []);
+
+  const hasPricedItems = items.some((i: any) => typeof i.sell_price_minor === 'number' && i.sell_price_minor > 0);
+  const isZeroSales = dashData?.checklist?.steps?.logSale === false;
 
   // Manual refresh callback
   const handleRefresh = useCallback(async () => {
@@ -284,6 +307,8 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
+      <WelcomeTour initialOpen={showTour} onFinish={() => setShowTour(false)} />
+
       {/* Header: Personalized Greeting + Shop Name + Date (Part 7) */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -317,6 +342,51 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* Guided First Sale Card (A2: For users with 0 sales) */}
+      {!firstSaleDismissed && isZeroSales && (
+        <section
+          data-testid="guided-first-sale-card"
+          className="relative rounded-[var(--r-md)] border-2 border-[#0E7C57] bg-[var(--surface)] p-5 shadow-sm space-y-3"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-[#0E7C57]/15 flex items-center justify-center text-[#0E7C57] shrink-0 font-bold text-sm">
+                1
+              </div>
+              <div>
+                <h2 className="font-display text-base font-bold text-[var(--text)]">Make your first sale</h2>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  {hasPricedItems
+                    ? 'Tap an item in Sell to record your very first sale.'
+                    : 'Set a price on your first item so you can start recording sales in one tap.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Dismiss guided sale"
+              onClick={() => {
+                try {
+                  localStorage.setItem('tallo.first_sale_dismissed', '1');
+                } catch {}
+                setFirstSaleDismissed(true);
+              }}
+              className="text-[var(--text-muted)] hover:text-[var(--text)] p-1 rounded-md"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex justify-end pt-1">
+            <Link href={hasPricedItems ? '/sell?guided=1' : '/sell?guided=price'}>
+              <Button className="bg-[#0E7C57] text-white hover:bg-[#0B6446] text-xs font-semibold h-9 px-4 gap-1.5">
+                {hasPricedItems ? 'Record First Sale' : 'Set Price on First Item'}
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </Link>
+          </div>
+        </section>
+      )}
+
       {/* Needs Attention Card for Offline Failed Sales (Part 2) */}
       {needsAttention.length > 0 && (
         <section aria-labelledby="needs-attention-heading" className="bg-[var(--accent-soft)]/20 border border-[var(--warning)]/60 rounded-[var(--r-md)] p-4 sm:p-5">
@@ -327,7 +397,7 @@ export default function HomePage() {
             </h2>
           </div>
           <p className="text-xs text-[var(--text-muted)] mt-1.5">
-            Offline sales that could not be synced because stock was insufficient:
+            Offline sales that could not be saved because stock was finished:
           </p>
           <div className="mt-3 divide-y divide-[var(--border)]">
             {needsAttention.map((att) => (
@@ -760,7 +830,7 @@ export default function HomePage() {
               href="/debts"
               className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] flex items-center justify-between hit-slop"
             >
-              <span>View full customer ledger</span>
+              <span>View all customer records</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </Link>
           </div>

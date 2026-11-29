@@ -8,7 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConfirmationModal } from '@/components/ui/confirmation-modal';
-import { Download, Trash2, LogOut, Loader2, Check, Sun, Moon, Monitor, Store, Palette, Database, ShieldAlert, Shield } from 'lucide-react';
+import { Download, Trash2, LogOut, Loader2, Check, Sun, Moon, Monitor, Store, Palette, Database, ShieldAlert, Shield, HelpCircle, Compass, TrendingUp } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { clearPersistedQueryCache } from '@/lib/query/cache-persister';
 import { useSettings } from '@/lib/query/hooks';
@@ -37,6 +37,14 @@ export default function SettingsPage() {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [profitMargin, setProfitMargin] = useState('20');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('tallo.default_margin');
+      if (saved) setProfitMargin(saved);
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (settingsData?.profile) {
@@ -277,6 +285,58 @@ export default function SettingsPage() {
         </div>
       )}
 
+      {/* Pricing Helper (B2) */}
+      <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-3">
+        <div className="flex items-center gap-2 pb-3 border-b border-[var(--border)]">
+          <TrendingUp className="w-4 h-4 text-[var(--brand)]" />
+          <h2 className="font-display text-sm font-semibold text-[var(--text)]">Pricing Helper</h2>
+        </div>
+        <p className="text-xs text-[var(--text-muted)]">
+          Default profit markup percentage assumed when suggesting selling prices from restock costs.
+        </p>
+        <div className="flex items-center gap-2 max-w-xs">
+          <Input
+            type="number"
+            min="0"
+            max="100"
+            value={profitMargin}
+            onChange={(e) => {
+              const val = e.target.value;
+              setProfitMargin(val);
+              try {
+                localStorage.setItem('tallo.default_margin', val);
+              } catch {}
+            }}
+            className="h-9 text-xs w-24 tabular-nums"
+          />
+          <span className="text-xs text-[var(--text-muted)]">% markup</span>
+        </div>
+      </div>
+
+      {/* Help & Welcome Tour (A1 & D5) */}
+      <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-3">
+        <div className="flex items-center gap-2 pb-3 border-b border-[var(--border)]">
+          <HelpCircle className="w-4 h-4 text-[var(--brand)]" />
+          <h2 className="font-display text-sm font-semibold text-[var(--text)]">Help &amp; Tour</h2>
+        </div>
+        <p className="text-xs text-[var(--text-muted)]">
+          Replay the 3-step quick introduction to refresh your memory on how sales, voice, and customer debts work.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            try {
+              localStorage.removeItem('tallo.tour_seen');
+            } catch {}
+            router.push('/home?tour=1');
+          }}
+          className="gap-2 text-xs font-semibold h-9"
+        >
+          <Compass className="h-4 w-4 text-[var(--brand)]" /> Show me around
+        </Button>
+      </div>
+
       {/* CSV Export */}
       <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-3">
         <div className="flex items-center gap-2 pb-3 border-b border-[var(--border)]">
@@ -284,11 +344,11 @@ export default function SettingsPage() {
           <h2 className="font-display text-sm font-semibold text-[var(--text)]">Export Data</h2>
         </div>
         <p className="text-xs text-[var(--text-muted)]">
-          Download a complete CSV backup of all your recorded sales, restocks, adjustments, and debt ledger payments.
+          Download a complete CSV backup of all your recorded sales, restocks, adjustments, and debt payments.
         </p>
         <a href="/api/export/entries.csv" download className="inline-block">
           <Button variant="outline" className="gap-2 text-xs font-semibold h-9">
-            <Download className="h-4 w-4" /> Export Ledger CSV
+            <Download className="h-4 w-4" /> Export All Records (CSV)
           </Button>
         </a>
       </div>
@@ -359,6 +419,11 @@ export default function SettingsPage() {
         isDestructive={true}
         isLoading={deleting}
       />
+
+      {/* App Version Info (D5) */}
+      <div className="text-center pt-2 pb-4 text-xs text-[var(--text-muted)] font-mono">
+        Tallo v1.0.0 · Build 2026.11.29
+      </div>
     </div>
   );
 }

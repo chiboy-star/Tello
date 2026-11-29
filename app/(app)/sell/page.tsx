@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatMoney, toMinor } from '@/lib/domain/money';
@@ -34,6 +35,7 @@ import {
   ImageUp,
   Check,
   ShoppingBag,
+  Package,
 } from 'lucide-react';
 import {
   Drawer,
@@ -70,6 +72,26 @@ export default function SellPage() {
   // Undo Toast state
   const [undoBatchId, setUndoBatchId] = useState<string | null>(null);
   const [undoToastVisible, setUndoToastVisible] = useState(false);
+  const [lastSaleAmountMinor, setLastSaleAmountMinor] = useState<number>(0);
+  const [guidedMode, setGuidedMode] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const g = sp.get('guided');
+      if (g) setGuidedMode(g);
+    } catch {}
+  }, []);
+
+  const firstPricedItem = useMemo(
+    () => items.find((i: any) => typeof i.sell_price_minor === 'number' && i.sell_price_minor > 0 && Number(i.current_qty) > 0),
+    [items]
+  );
+  const firstUnpricedItem = useMemo(
+    () => items.find((i: any) => i.sell_price_minor === null || i.sell_price_minor === 0),
+    [items]
+  );
+  const allUnpriced = items.length > 0 && !items.some((i: any) => typeof i.sell_price_minor === 'number' && i.sell_price_minor > 0);
 
   // Set Price Drawer
   const [priceSheetItem, setPriceSheetItem] = useState<any | null>(null);
@@ -253,6 +275,7 @@ export default function SellPage() {
     });
 
     // Show Undo Toast
+    setLastSaleAmountMinor(totalSelectedAmountMinor);
     setUndoBatchId(batchId);
     setUndoToastVisible(true);
     setTimeout(() => setUndoToastVisible(false), 8000);
@@ -284,7 +307,7 @@ export default function SellPage() {
 
       if (!commitRes.ok) {
         const errData = await commitRes.json();
-        throw new Error(errData?.error?.message || 'Failed to commit sale batch');
+        throw new Error(errData?.error?.message || 'Failed to save sale');
       }
     } catch {
       // If network fails, enqueue offline
@@ -582,7 +605,11 @@ export default function SellPage() {
           aria-live="polite"
           className="fixed bottom-24 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-md bg-[var(--text)] px-4 py-2.5 text-[var(--bg)] shadow-lg animate-in slide-in-from-bottom duration-200 border border-[var(--border)] text-xs font-medium"
         >
-          <span>Sale recorded successfully</span>
+          <span>
+            {guidedMode
+              ? `First sale recorded: ${formatMoney(lastSaleAmountMinor)}. Well done. Sale recorded successfully`
+              : 'Sale recorded successfully'}
+          </span>
           <Button size="sm" variant="secondary" onClick={handleUndo} className="h-7 gap-1 text-xs font-semibold">
             <Undo2 className="h-3.5 w-3.5" /> Undo
           </Button>
@@ -634,62 +661,93 @@ export default function SellPage() {
           {/* 1. TAP MODE (Multi-Select with Tile Steppers & Bottom Summary Bar - Part 4) */}
           {mode === 'tap' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-                {items.map((item: any) => {
-                  const selection = selectedItemsMap.get(item.id);
-                  const isSelected = !!selection;
-                  const hasPrice = item.sell_price_minor !== null && item.sell_price_minor > 0;
-                  const isOutOfStock = Number(item.current_qty) <= 0;
-                  const availableQty = Number(item.current_qty) || 0;
+              {items.length === 0 ? (
+                <div data-testid="sell-empty-state" className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-10 text-center space-y-3">
+                  <Package className="mx-auto h-10 w-10 text-[var(--text-muted)]" />
+                  <div>
+                    <h3 className="font-semibold text-sm text-[var(--text)]">No items in your shop yet</h3>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      No items in your shop yet. Add items to start recording sales.
+                    </p>
+                  </div>
+                  <Link href="/stock" className="inline-block">
+                    <Button className="bg-[#0E7C57] text-white hover:bg-[#0B6446] text-xs font-semibold gap-1.5 h-9 px-4">
+                      <Plus className="h-4 w-4" /> Add Items
+                    </Button>
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  {allUnpriced && (
+                    <div className="rounded-[var(--r-sm)] border border-[#F5B83D]/40 bg-[#FFFBEB] dark:bg-[#1E1905] p-3 text-xs text-[#92400E] dark:text-[#FCD34D] font-medium flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-[#F5B83D]" />
+                      <span>Set a price first so you can record sales in one tap.</span>
+                    </div>
+                  )}
 
-                  if (isOutOfStock) {
-                    return (
-                      <div
-                        key={item.id}
-                        className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-2)]/40 p-3 flex flex-col justify-between min-h-[104px] opacity-70 cursor-not-allowed select-none"
-                      >
-                        <div>
-                          <div className="font-semibold text-[var(--text-muted)] line-clamp-1 text-xs">
-                            {item.name}
-                          </div>
-                          <div className="text-[11px] text-[var(--danger)] font-semibold mt-0.5">
-                            Out of stock
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between mt-2 pt-1 border-t border-[var(--border)]/40">
-                          <span className="text-[10px] text-[var(--text-muted)]">
-                            {hasPrice ? formatMoney(item.sell_price_minor) : 'No price'}
-                          </span>
-                          <span className="text-[10px] font-bold text-[var(--warning)] border border-[var(--warning)]/50 px-1.5 py-0.5 rounded">
-                            Out
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  }
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                    {items.map((item: any) => {
+                      const selection = selectedItemsMap.get(item.id);
+                      const isSelected = !!selection;
+                      const hasPrice = item.sell_price_minor !== null && item.sell_price_minor > 0;
+                      const isOutOfStock = Number(item.current_qty) <= 0;
+                      const availableQty = Number(item.current_qty) || 0;
+                      const isHighlightedTile = (guidedMode === '1' && item.id === firstPricedItem?.id) ||
+                                                ((guidedMode === 'price' || (guidedMode === '1' && allUnpriced)) && item.id === firstUnpricedItem?.id);
 
-                  return (
-                    <div
-                      key={item.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-pressed={isSelected}
-                      onClick={() => handleTileTap(item)}
-                      onKeyDown={(e) => {
-                        if (e.key === ' ' || e.key === 'Enter') {
-                          e.preventDefault();
-                          handleTileTap(item);
-                        }
-                      }}
-                      data-item-tile="true"
-                      className={`relative rounded-[var(--r-md)] border p-3 flex flex-col justify-between min-h-[104px] cursor-pointer transition-all hit-slop select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${
-                        !hasPrice
-                          ? 'border-[var(--warning)]/60 bg-[var(--accent-soft)]/20 hover:bg-[var(--accent-soft)]/30'
-                          : isSelected
-                          ? 'border-[var(--brand)] bg-[var(--brand-soft)]/20 ring-1 ring-[var(--brand)]'
-                          : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)]/50'
-                      }`}
-                    >
+                      if (isOutOfStock) {
+                        return (
+                          <div
+                            key={item.id}
+                            className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-2)]/40 p-3 flex flex-col justify-between min-h-[104px] opacity-70 cursor-not-allowed select-none"
+                          >
+                            <div>
+                              <div className="font-semibold text-[var(--text-muted)] line-clamp-1 text-xs">
+                                {item.name}
+                              </div>
+                              <div className="text-[11px] text-[var(--danger)] font-semibold mt-0.5">
+                                Out of stock
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between mt-2 pt-1 border-t border-[var(--border)]/40">
+                              <span className="text-[10px] text-[var(--text-muted)]">
+                                {hasPrice ? formatMoney(item.sell_price_minor) : 'No price'}
+                              </span>
+                              <span className="text-[10px] font-bold text-[var(--warning)] border border-[var(--warning)]/50 px-1.5 py-0.5 rounded">
+                                Out
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div
+                          key={item.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={isSelected}
+                          onClick={() => handleTileTap(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === ' ' || e.key === 'Enter') {
+                              e.preventDefault();
+                              handleTileTap(item);
+                            }
+                          }}
+                          data-item-tile="true"
+                          className={`relative rounded-[var(--r-md)] border p-3 flex flex-col justify-between min-h-[104px] cursor-pointer transition-all hit-slop select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${
+                            !hasPrice
+                              ? 'border-[var(--warning)]/60 bg-[var(--accent-soft)]/20 hover:bg-[var(--accent-soft)]/30'
+                              : isSelected
+                              ? 'border-[var(--brand)] bg-[var(--brand-soft)]/20 ring-1 ring-[var(--brand)]'
+                              : 'border-[var(--border)] bg-[var(--surface)] hover:border-[var(--brand)]/50'
+                          } ${isHighlightedTile ? 'ring-2 ring-[#0E7C57] ring-offset-2 animate-pulse' : ''}`}
+                        >
+                          {isHighlightedTile && (
+                            <span className="absolute -top-2.5 left-2 z-10 bg-[#0E7C57] text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
+                              {hasPrice ? 'Tap here' : 'Set price'}
+                            </span>
+                          )}
                       {/* Top Header: Name & Selection Indicator */}
                       <div className="flex items-start justify-between gap-1.5">
                         <div className="min-w-0 flex-1">
@@ -817,6 +875,8 @@ export default function SellPage() {
                   </div>
                 </div>
               </div>
+                </>
+              )}
             </div>
           )}
 
