@@ -27,7 +27,7 @@ test.describe('Part 3: Tab-Switch Timing & Instant Navigation Benchmark', () => 
     const tabs = [
       { href: '/stock', selector: 'h1:has-text("Stock & Inventory")' },
       { href: '/sell', selector: 'h1:has-text("Record Sale")' },
-      { href: '/debts', selector: 'h1:has-text("Customers & Credit Ledger")' },
+      { href: '/debts', selector: 'h1:has-text("Customers & Credit")' },
       { href: '/reports', selector: 'h1:has-text("Business Reports")' },
       { href: '/home', selector: 'h1:has-text("Good ")' },
     ];

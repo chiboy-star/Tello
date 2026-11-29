@@ -49,14 +49,20 @@ async function ensureStock() {
  * Logs in the dedicated confirmed test user through the UI and lands on /home.
  */
 export async function setupTestUserSession(page: Page): Promise<TestUser> {
-  await ensureStock();
   const email = TEST_USER.email;
+  if (process.env.E2E_ALLOW_REMOTE !== '1' || !email.toLowerCase().endsWith('@tallo.app')) {
+    throw new Error(
+      `E2E safety guard: Refusing to run tests against remote DB without E2E_ALLOW_REMOTE=1 and target user ending with @tallo.app (current: "${email}")`
+    );
+  }
+  await ensureStock();
   const password = 'password123';
 
-  // Suppress splash during functional setup
+  // Suppress splash and tour during functional setup
   await page.context().addInitScript(() => {
     try {
       sessionStorage.setItem('tallo.splash.session', '1');
+      localStorage.setItem('tallo.tour_seen', '1');
     } catch {}
   });
 

@@ -1,4 +1,14 @@
 import { defineConfig } from "@playwright/test";
+import dotenv from "dotenv";
+dotenv.config({ path: ".env.local" });
+
+// Safety guard: prevent accidental runs against remote/production Supabase without explicit override
+if (process.env.E2E_ALLOW_REMOTE !== "1") {
+  throw new Error(
+    "E2E suite safety guard: Refusing to run tests against remote Supabase project without E2E_ALLOW_REMOTE=1. " +
+    "Set E2E_ALLOW_REMOTE=1 or point NEXT_PUBLIC_SUPABASE_URL to a separate isolated test project."
+  );
+}
 
 // Enforce ipv4first globally so Node fetch never times out on Cloudflare/Supabase on Windows
 process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS || ""} --dns-result-order=ipv4first`.trim();
@@ -10,7 +20,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   use: {
-    baseURL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000",
     trace: "on-first-retry",
     launchOptions: {
       args: ["--host-resolver-rules=MAP gksaxxvxzzpgamnwsczl.supabase.co 172.64.149.246"],

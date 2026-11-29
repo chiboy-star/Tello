@@ -34,6 +34,14 @@ test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI
     await page.click('button:has-text("Finish Setup & Open Shop")');
     await page.waitForURL(/.*home/, { timeout: 25000 });
 
+    // Dismiss welcome tour if it appears after onboarding
+    const tourModal = page.locator('[data-tour-modal="true"]');
+    try {
+      await tourModal.waitFor({ state: 'visible', timeout: 5000 });
+      await page.keyboard.press('Escape');
+      await tourModal.waitFor({ state: 'hidden', timeout: 5000 });
+    } catch {}
+
     // Assert Checklist card is visible on Home and tabular-nums is 0/5
     const checklistCard = page.locator('section[aria-labelledby="checklist-heading"]');
     await expect(checklistCard).toBeVisible();

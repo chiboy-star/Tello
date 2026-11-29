@@ -63,7 +63,7 @@ test.describe('Design Pass Visual Verification Screenshots', () => {
       { name: 'home', path: '/home', waitFor: 'h1:has-text("Good ")' },
       { name: 'sell', path: '/sell', waitFor: 'h1:has-text("Record Sale")' },
       { name: 'stock', path: '/stock', waitFor: 'text=Stock & Inventory' },
-      { name: 'debts', path: '/debts', waitFor: 'text=Customers & Credit Ledger' },
+      { name: 'debts', path: '/debts', waitFor: 'text=Customers & Credit' },
       { name: 'reports', path: '/reports', waitFor: 'text=Business Reports' },
     ];
 

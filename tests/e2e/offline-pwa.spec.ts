@@ -46,15 +46,15 @@ test.describe('E2E #8 & #11: PWA Service Worker & Offline Queue', () => {
 
       await page.click('button:has-text("Confirm Sale")');
 
-      // 3. Assert top banner displays "1 waiting to sync"
-      const syncBanner = page.locator('text=1 waiting to sync');
+      // 3. Assert top banner displays waiting to send
+      const syncBanner = page.locator('text=/1 waiting to (send|sync)/');
       await expect(syncBanner).toBeVisible({ timeout: 5000 });
 
       // 4. Restore online connection and wait for observable queue flush condition
       await page.context().setOffline(false);
 
       // Observable condition 1: sync banner disappears once queue is flushed
-      await expect(page.locator('text=waiting to sync')).not.toBeVisible({ timeout: 20000 });
+      await expect(page.locator('text=/(waiting to send|waiting to sync)/')).not.toBeVisible({ timeout: 20000 });
 
       // Observable condition 2: exactly one new entry is committed to /api/entries
       await expect.poll(async () => {

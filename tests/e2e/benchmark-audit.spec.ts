@@ -57,7 +57,7 @@ test.describe('Part 6 Carry-Overs: Performance Benchmark & Trace Audit', () => {
     // 2. Measure Tab Switch Duration (Click to target heading visible, no artificial waits)
     const tabs = [
       { name: 'Stock', selector: 'a[href="/stock"]', heading: 'Stock & Inventory' },
-      { name: 'Debts', selector: 'a[href="/debts"]', heading: 'Customers & Credit Ledger' },
+      { name: 'Debts', selector: 'a[href="/debts"]', heading: 'Customers & Credit' },
       { name: 'Reports', selector: 'a[href="/reports"]', heading: 'Business Reports' },
       { name: 'Home', selector: 'a[href="/home"]', heading: 'Good ' },
     ];

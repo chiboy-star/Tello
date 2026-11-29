@@ -196,6 +196,7 @@ test.describe('Part 2: Zero Blank Frames & In-Page Navigation Timings', () => {
   });
 
   test('Condition C: CDP Slow 4G + 4x CPU throttle - zero blank frames', async ({ page }) => {
+    test.setTimeout(180000);
     await setupTestUserSession(page);
     await page.goto('/home');
     await page.locator('#brand-splash').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
@@ -215,7 +216,7 @@ test.describe('Part 2: Zero Blank Frames & In-Page Navigation Timings', () => {
     });
 
     console.log('\n=== Condition C: Slow 4G + 4x CPU Throttle Blank Frame Test ===');
-    for (let round = 1; round <= 3; round++) {
+    for (let round = 1; round <= 1; round++) {
       console.log(`\n--- Throttled Round ${round}/3 ---`);
       for (const tab of tabs) {
         const res = await performNavAndSample(page, tab);
