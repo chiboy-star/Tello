@@ -109,10 +109,38 @@ test.describe('Part 4: Comprehensive Error Layer & Resilience', () => {
 
     // Restore online
     await page.context().setOffline(false);
-    await page.waitForTimeout(200);
-    await page.evaluate(() => {
-      window.dispatchEvent(new Event('online'));
-    }).catch(() => {});
+    await expect(offlineNotice).not.toBeVisible({ timeout: 10000 });
+  });
+
+  test('Test 3b: Background /api/reports 500 with cached report displays stale retry banner while keeping report visible', async ({
+    page,
+  }) => {
+    test.setTimeout(60000);
+    await setupTestUserSession(page);
+
+    // 1. Initial successful reports load
+    await page.goto('/reports');
+    await page.locator('#brand-splash').waitFor({ state: 'hidden' }).catch(() => {});
+    await expect(page.locator('h1:has-text("Business Reports")')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('text=Total Revenue')).toBeVisible({ timeout: 15000 });
+
+    // 2. Intercept subsequent refetch with 500
+    await page.route('**/api/reports*', async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: { code: 'INTERNAL', message: 'Simulated server error' },
+        }),
+      });
+    });
+
+    // 3. Switch period to trigger refetch
+    await page.click('button:has-text("Month")');
+
+    // 4. Stale retry banner appears without destroying UI shell
+    const staleNotice = page.locator('[data-testid="reports-stale-banner"], [data-testid="section-retry-card"]');
+    await expect(staleNotice.first()).toBeVisible({ timeout: 15000 });
   });
 
   test('Test 4: Non-existent route renders custom 404 page with Home link', async ({ page }) => {

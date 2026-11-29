@@ -114,4 +114,35 @@ test.describe('Production Service Worker Verification', () => {
     expect(swResult.error).toBeUndefined();
     expect(swResult.activeState).toBe('activated');
   });
+
+  test('fetching /api/items while offline throws a network error and is never served from cache', async ({ page, context }) => {
+    await page.goto(`${prodUrl}/login`, { waitUntil: 'networkidle' });
+
+    // Wait for SW ready
+    await page.evaluate(async () => {
+      if ('serviceWorker' in navigator) {
+        await navigator.serviceWorker.ready;
+      }
+    });
+
+    // Go offline via Playwright context
+    await context.setOffline(true);
+
+    // Attempt to fetch /api/items
+    const fetchResult = await page.evaluate(async () => {
+      try {
+        const res = await fetch('/api/items');
+        return { ok: true, status: res.status };
+      } catch (err: any) {
+        return { ok: false, error: err.message };
+      }
+    });
+
+    // Restore online
+    await context.setOffline(false);
+
+    // Assert fetch failed with network error, proving /api/ is not cached by SW
+    expect(fetchResult.ok).toBe(false);
+    expect(fetchResult.error).toMatch(/Failed to fetch|NetworkError|fetch failed/i);
+  });
 });

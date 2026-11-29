@@ -75,4 +75,47 @@ test.describe('Part 5: Stock Guard and Price Tier Estimates', () => {
     const tierText = page.locator('text=/Rough estimate|Market estimate|Verified price/').first();
     await expect(tierText).toBeVisible({ timeout: 10000 });
   });
+
+  test('tapping a "Set price" tile opens the price modal and does not add to cart', async ({ page }) => {
+    test.setTimeout(90000);
+    await setupTestUserSession(page);
+
+    const unpricedName = `Unpriced Item ${Date.now()}`;
+    const createRes = await page.evaluate(async (name) => {
+      const res = await fetch('/api/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          unit: 'pcs',
+          category: 'other',
+          startingQty: 10,
+          sellPrice: null,
+        }),
+      });
+      return res.status;
+    }, unpricedName);
+
+    expect(createRes).toBe(200);
+
+    // Navigate to /sell
+    await page.goto('/sell');
+    await page.waitForSelector('text=Tap to sell', { timeout: 15000 });
+
+    // Locate the tile with "Set price" for this unpriced item
+    const unpricedTile = page.locator('[data-item-tile="true"]').filter({ hasText: unpricedName });
+    await expect(unpricedTile).toBeVisible({ timeout: 10000 });
+    await expect(unpricedTile.locator('text=Set price')).toBeVisible();
+
+    // Tap the unpriced tile
+    await unpricedTile.click();
+
+    // Verify the Set Price drawer opens with the item's name
+    const drawerTitle = page.locator(`text=Set Price for ${unpricedName}`);
+    await expect(drawerTitle).toBeVisible({ timeout: 5000 });
+
+    // Verify cart sticky summary bar does NOT appear / shows 0 items selected
+    const cartSummaryBar = page.locator('text=/\\d+ items selected|\\d+ item selected/');
+    await expect(cartSummaryBar).not.toBeVisible();
+  });
 });

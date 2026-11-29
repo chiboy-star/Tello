@@ -69,13 +69,25 @@ test.describe('BUG A: Existing User Login Flow', () => {
 
     await page.fill('input[type="email"]', existingUser.email);
     await page.fill('input[type="password"]', 'password123');
+    const t0 = Date.now();
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/home/, { timeout: 15000 });
+    console.log(`[TIMING] Login submit to /home URL: ${Date.now() - t0}ms`);
 
     // Reload page and assert user remains on /home
+    const tReload = Date.now();
     await page.reload();
     await expect(page).toHaveURL(/\/home/);
+    const tReloadUrl = Date.now();
+    console.log(`[TIMING] Page reload completed: ${tReloadUrl - tReload}ms`);
+
+    const skeleton = page.locator('[data-testid="home-skeleton"]');
+    const hadSkeleton = await skeleton.isVisible().catch(() => false);
+    console.log(`[TIMING] Home skeleton visible on reload: ${hadSkeleton}`);
+
     await expect(page.locator('h1')).toBeVisible({ timeout: 15000 });
+    const tContent = Date.now();
+    console.log(`[TIMING] Home h1 content visible after reload: ${tContent - tReload}ms (skeleton duration: ${tContent - tReloadUrl}ms)`);
   });
 
   test('(iv) log out, then log in again', async ({ page }) => {
@@ -87,12 +99,15 @@ test.describe('BUG A: Existing User Login Flow', () => {
     await expect(page).toHaveURL(/\/home/, { timeout: 15000 });
 
     // Click Sign Out in Settings
+    const tLogout = Date.now();
     await page.goto('/settings');
     await page.waitForSelector('button:has-text("Sign Out")', { timeout: 10000 });
     await page.click('button:has-text("Sign Out")');
     await expect(page).toHaveURL(/\/login/, { timeout: 10000 });
+    console.log(`[TIMING] Log out to /login URL: ${Date.now() - tLogout}ms`);
 
     // Log in again through the UI
+    const tReLogin = Date.now();
     await page.waitForLoadState('networkidle').catch(() => {});
     await page.locator('#brand-splash').waitFor({ state: 'hidden' }).catch(() => {});
     await page.waitForSelector('input[type="email"]', { state: 'visible' });
@@ -100,6 +115,8 @@ test.describe('BUG A: Existing User Login Flow', () => {
     await page.fill('input[type="password"]', 'password123');
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/home/, { timeout: 20000 });
+    await expect(page.locator('h1')).toBeVisible({ timeout: 15000 });
+    console.log(`[TIMING] Re-login submit to /home content: ${Date.now() - tReLogin}ms`);
   });
 
   test('(v) with a stale service worker present, login still works', async ({ page }) => {

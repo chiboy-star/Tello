@@ -53,18 +53,13 @@ test.describe('E2E #8 & #11: PWA Service Worker & Offline Queue', () => {
       const syncBanner = page.locator('text=1 waiting to sync');
       await expect(syncBanner).toBeVisible({ timeout: 5000 });
 
-      // 4. Restore online connection
+      // 4. Restore online connection and wait for queue flush observable condition
       await page.context().setOffline(false);
-      await page.waitForTimeout(200);
       await page.evaluate(() => {
         window.dispatchEvent(new Event('online'));
-      }).catch(() => {});
+      });
 
-      // Trigger sync or wait for auto-flush
-      const syncNowButton = page.locator('button:has-text("Sync Now")');
-      await syncNowButton.click({ timeout: 3000 }).catch(() => {});
-
-      // Banner should disappear after flush
+      // Banner should disappear after automatic queue flush
       await expect(syncBanner).not.toBeVisible({ timeout: 15000 });
 
       // 5. Query /api/entries to verify exactly one new entry was saved and no duplicate batch
