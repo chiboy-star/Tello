@@ -15,7 +15,7 @@ export class GeminiProvider implements AiProvider {
     if (client) {
       this.client = client;
     } else if (process.env.GEMINI_API_KEY) {
-      this.client = new GoogleGenAI();
+      this.client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     }
   }
 
@@ -24,7 +24,7 @@ export class GeminiProvider implements AiProvider {
       if (!process.env.GEMINI_API_KEY) {
         throw new Error('GEMINI_API_KEY is not configured in the environment.');
       }
-      this.client = new GoogleGenAI();
+      this.client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     }
     return this.client;
   }

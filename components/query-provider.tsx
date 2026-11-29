@@ -48,11 +48,8 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       });
     };
 
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(restore);
-    } else {
-      setTimeout(restore, 60);
-    }
+    // Restore immediately on mount so cached data hydrates without delay
+    restore();
 
     return () => {
       if (unsubscribe) unsubscribe();
