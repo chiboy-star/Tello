@@ -36,7 +36,7 @@ test.describe('Part 1.2: Real-time Dashboard Metrics & Invalidation without Relo
     const initialSales = parseCount(initialSalesStr);
 
     // 1. Quick Sell on Home
-    const quickSellTile = page.locator('[data-quick-sell-tile="true"]').first();
+    const quickSellTile = page.locator('[data-quick-sell-tile="true"]:has-text("₦")').first();
     if (await quickSellTile.isVisible()) {
       const clickTime = Date.now();
       await quickSellTile.click();

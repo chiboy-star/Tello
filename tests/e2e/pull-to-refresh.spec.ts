@@ -151,6 +151,7 @@ test.describe('Part 6: Standalone PWA Pull-to-Refresh & Touch Handling', () => {
 
     // Simulate scrolled down: set scrollY > 0
     await page.evaluate(() => {
+      document.body.style.minHeight = '2000px';
       window.scrollTo(0, 100);
     });
 
