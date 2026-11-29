@@ -195,7 +195,7 @@ test.describe('Part 2: Zero Blank Frames & In-Page Navigation Timings', () => {
     await teardownTestUser(page);
   });
 
-  test('Condition C: CDP Slow 4G + 4x CPU throttle - zero blank frames', async ({ page }) => {
+  async function runThrottledRound(page: any, roundNumber: number) {
     test.setTimeout(180000);
     await setupTestUserSession(page);
     await page.goto('/home');
@@ -206,8 +206,7 @@ test.describe('Part 2: Zero Blank Frames & In-Page Navigation Timings', () => {
     // Apply 4x CPU Throttling
     await client.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 
-    // Apply Slow 4G Network Emulation
-    // Slow 4G: 500ms RTT, 400kbps download, 400kbps upload
+    // Apply Slow 4G Network Emulation: 500ms RTT, 400kbps download, 400kbps upload
     await client.send('Network.emulateNetworkConditions', {
       offline: false,
       latency: 500,
@@ -215,14 +214,11 @@ test.describe('Part 2: Zero Blank Frames & In-Page Navigation Timings', () => {
       uploadThroughput: (400 * 1024) / 8,
     });
 
-    console.log('\n=== Condition C: Slow 4G + 4x CPU Throttle Blank Frame Test ===');
-    for (let round = 1; round <= 1; round++) {
-      console.log(`\n--- Throttled Round ${round}/3 ---`);
-      for (const tab of tabs) {
-        const res = await performNavAndSample(page, tab);
-        console.log(`[Throttled Round ${round}] ${tab.href.padEnd(10)}: blankFrames=${res.blankFrames.length}, contentTime=${Math.round(res.contentFrameTime)}ms`);
-        expect(res.blankFrames.length, `Blank frames detected on throttled nav to ${tab.href}`).toBe(0);
-      }
+    console.log(`\n=== Condition C: Slow 4G + 4x CPU Throttle Blank Frame Test (Round ${roundNumber}/3) ===`);
+    for (const tab of tabs) {
+      const res = await performNavAndSample(page, tab);
+      console.log(`[Throttled Round ${roundNumber}/3] ${tab.href.padEnd(10)}: blankFrames=${res.blankFrames.length}, contentTime=${Math.round(res.contentFrameTime)}ms`);
+      expect(res.blankFrames.length, `Blank frames detected on throttled nav to ${tab.href}`).toBe(0);
     }
 
     // Reset CDP throttling
@@ -235,6 +231,18 @@ test.describe('Part 2: Zero Blank Frames & In-Page Navigation Timings', () => {
     });
 
     await teardownTestUser(page);
+  }
+
+  test('Condition C (Round 1/3): CDP Slow 4G + 4x CPU throttle - zero blank frames', async ({ page }) => {
+    await runThrottledRound(page, 1);
+  });
+
+  test('Condition C (Round 2/3): CDP Slow 4G + 4x CPU throttle - zero blank frames', async ({ page }) => {
+    await runThrottledRound(page, 2);
+  });
+
+  test('Condition C (Round 3/3): CDP Slow 4G + 4x CPU throttle - zero blank frames', async ({ page }) => {
+    await runThrottledRound(page, 3);
   });
 
   test('Requirement 7: In-page 20-sample timing benchmark (mobile & desktop, warm & cold)', async ({ page }) => {
