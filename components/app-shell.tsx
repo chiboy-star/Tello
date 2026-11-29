@@ -102,6 +102,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       queryClient.invalidateQueries({ queryKey: ['entries'] });
     };
 
+    // If app loads or reloads while online, immediately flush any queued offline sales
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      handleOnline();
+    }
+
     const handleOffline = () => {
       setIsOnline(false);
     };

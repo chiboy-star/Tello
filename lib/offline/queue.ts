@@ -99,55 +99,73 @@ export async function flushOfflineQueue(): Promise<{ flushed: number; failed: nu
     let failed = 0;
 
     for (const item of queue) {
-      try {
-        const res = await fetch('/api/entries/commit', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Idempotency-Key': item.batchId,
-          },
-          body: JSON.stringify({ entries: item.entries }),
-        });
+      let committed = false;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await fetch('/api/entries/commit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Idempotency-Key': item.batchId,
+            },
+            body: JSON.stringify({ entries: item.entries }),
+          });
 
-        if (res.ok) {
-          flushed += 1;
-        } else {
-          let errData: any = null;
-          try {
-            errData = await res.json();
-          } catch {}
-
-          if (
-            res.status === 400 ||
-            res.status === 422 ||
-            errData?.error?.code === 'INSUFFICIENT_STOCK' ||
-            errData?.code === 'INSUFFICIENT_STOCK' ||
-            errData?.message?.includes('INSUFFICIENT_STOCK')
-          ) {
-            const reason =
-              errData?.error?.message ||
-              errData?.message ||
-              'Insufficient stock available for this sale.';
-            const attentionList = await getNeedsAttention();
-            attentionList.push({
-              batchId: item.batchId,
-              sale: item,
-              reason,
-              failedAt: new Date().toISOString(),
-            });
-            await set(ATTENTION_KEY, attentionList);
-            if (typeof window !== 'undefined') {
-              window.dispatchEvent(new Event('tallo-needs-attention-updated'));
-            }
-            failed += 1;
+          if (res.ok) {
+            flushed += 1;
+            committed = true;
+            break;
           } else {
-            remaining.push(item);
-            failed += 1;
+            let errData: any = null;
+            try {
+              errData = await res.json();
+            } catch {}
+
+            if (
+              res.status === 400 ||
+              res.status === 422 ||
+              errData?.error?.code === 'INSUFFICIENT_STOCK' ||
+              errData?.code === 'INSUFFICIENT_STOCK' ||
+              errData?.message?.includes('INSUFFICIENT_STOCK')
+            ) {
+              const reason =
+                errData?.error?.message ||
+                errData?.message ||
+                'Insufficient stock available for this sale.';
+              const attentionList = await getNeedsAttention();
+              attentionList.push({
+                batchId: item.batchId,
+                sale: item,
+                reason,
+                failedAt: new Date().toISOString(),
+              });
+              await set(ATTENTION_KEY, attentionList);
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new Event('tallo-needs-attention-updated'));
+              }
+              failed += 1;
+              committed = true; // Handled via needs-attention
+              break;
+            } else {
+              // Non-stock error from server (e.g. 500)
+              if (attempt < 2) {
+                await new Promise((r) => setTimeout(r, 600));
+                continue;
+              }
+              remaining.push(item);
+              failed += 1;
+              break;
+            }
           }
+        } catch {
+          // Network dropped / aborted during reconnection - retry after brief backoff
+          if (attempt < 2) {
+            await new Promise((r) => setTimeout(r, 600));
+            continue;
+          }
+          remaining.push(item);
+          failed += 1;
         }
-      } catch {
-        remaining.push(item);
-        failed += 1;
       }
     }
 
