@@ -13,10 +13,10 @@ export const TEST_USER: TestUser = {
   name: 'E2E Tester',
 };
 
-let hasRestocked = false;
 async function ensureStock() {
-  if (hasRestocked) return;
   try {
+    const dotenv = await import('dotenv');
+    dotenv.config({ path: '.env.local' });
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (supabaseUrl && serviceKey) {
@@ -35,12 +35,10 @@ async function ensureStock() {
         .select('id')
         .eq('user_id', '572f37a7-2eb6-4852-8ec5-b8e8bfdcc8b3')
         .order('occurred_at', { ascending: false });
-      if (entries && entries.length > 20) {
-        const toDelete = entries.slice(10).map((e) => e.id);
+      if (entries && entries.length > 50) {
+        const toDelete = entries.slice(20).map((e) => e.id);
         await supabase.from('entries').delete().in('id', toDelete);
       }
-
-      hasRestocked = true;
     }
   } catch {
     // Non-blocking
@@ -70,7 +68,20 @@ export async function setupTestUserSession(page: Page): Promise<TestUser> {
   await page.fill('input[type="password"]', password);
   await page.click('button[type="submit"]');
 
-  await expect(page).toHaveURL(/.*home/, { timeout: 25000 });
+  try {
+    await expect(page).toHaveURL(/.*home/, { timeout: 15000 });
+  } catch (err) {
+    const alert = page.locator('div[role="alert"]');
+    if (await alert.isVisible()) {
+      const msg = await alert.textContent();
+      console.warn(`[auth.helper] Login alert: "${msg}". Waiting 3s and retrying submit...`);
+      await page.waitForTimeout(3000);
+      await page.click('button[type="submit"]');
+      await expect(page).toHaveURL(/.*home/, { timeout: 20000 });
+    } else {
+      throw err;
+    }
+  }
 
   return TEST_USER;
 }
