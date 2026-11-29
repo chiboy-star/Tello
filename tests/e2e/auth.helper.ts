@@ -29,6 +29,17 @@ async function ensureStock() {
         .update({ current_qty: 100 })
         .eq('user_id', '572f37a7-2eb6-4852-8ec5-b8e8bfdcc8b3')
         .lt('current_qty', 20);
+
+      const { data: entries } = await supabase
+        .from('entries')
+        .select('id')
+        .eq('user_id', '572f37a7-2eb6-4852-8ec5-b8e8bfdcc8b3')
+        .order('occurred_at', { ascending: false });
+      if (entries && entries.length > 20) {
+        const toDelete = entries.slice(10).map((e) => e.id);
+        await supabase.from('entries').delete().in('id', toDelete);
+      }
+
       hasRestocked = true;
     }
   } catch {

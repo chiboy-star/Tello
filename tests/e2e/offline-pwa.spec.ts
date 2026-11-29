@@ -27,7 +27,7 @@ test.describe('E2E #8 & #11: PWA Service Worker & Offline Queue', () => {
 
       // Count initial entries before the offline sale
       const initialEntries = await page.evaluate(async () => {
-        const res = await fetch('/api/entries');
+        const res = await fetch('/api/entries?limit=100');
         const data = await res.json();
         return data.entries || [];
       });
@@ -72,7 +72,7 @@ test.describe('E2E #8 & #11: PWA Service Worker & Offline Queue', () => {
       const updatedEntries = await page.evaluate(async () => {
         for (let i = 0; i < 5; i++) {
           try {
-            const res = await fetch('/api/entries');
+            const res = await fetch('/api/entries?limit=100');
             if (res.ok) {
               const data = await res.json();
               return data.entries || [];
