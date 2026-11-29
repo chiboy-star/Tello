@@ -104,13 +104,13 @@ column_name | data_type
 id          | uuid
 user_id     | uuid
 item_id     | uuid
-entry_id    | uuid
 action      | text
 reason      | text
 before_qty  | numeric
 after_qty   | numeric
 delta       | numeric
 note        | text
+batch_id    | uuid
 created_at  | timestamp with time zone
 ```
 

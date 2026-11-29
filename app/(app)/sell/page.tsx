@@ -1255,9 +1255,17 @@ export default function SellPage() {
               return (
                 <div key={idx} className="rounded border border-[var(--border)] p-3 bg-[var(--surface-2)]/30 space-y-2">
                   <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border)]">
-                    <span className="text-xs font-semibold text-[var(--text)]">
-                      {row.quantity || 1} × {displayName}, ₦{unitPrice.toLocaleString('en-NG')} each, ₦{lineTotal.toLocaleString('en-NG')}
-                    </span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-semibold text-[var(--text)]">
+                        {row.quantity || 1} × {displayName}, ₦{unitPrice.toLocaleString('en-NG')} each, ₦{lineTotal.toLocaleString('en-NG')}
+                      </span>
+                      {row.warning && (
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                          <AlertCircle className="w-3 h-3" />
+                          {row.warning.includes('Check price') ? 'Check price' : row.warning}
+                        </span>
+                      )}
+                    </div>
                     <span className="text-[11px] font-medium text-[var(--text-muted)] capitalize">
                       {row.type || 'sale'}
                     </span>

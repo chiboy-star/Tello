@@ -96,6 +96,7 @@ export const POST = withAuth(async (req: NextRequest, { user, supabase }) => {
 
     return {
       ...entry,
+      warning: entry.warning || null,
       matchedItemId: match.matchedItemId,
       matchScore: match.score,
       suggestions: match.suggestions,

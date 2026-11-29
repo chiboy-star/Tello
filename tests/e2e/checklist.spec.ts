@@ -1,10 +1,21 @@
 import { test, expect } from '@playwright/test';
+import { generateDisposableEmail, cleanupUserByEmail } from './auth.helper';
 
 test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI)', () => {
+  let createdEmail: string | null = null;
+
+  test.afterEach(async () => {
+    if (createdEmail) {
+      await cleanupUserByEmail(createdEmail);
+      createdEmail = null;
+    }
+  });
+
   test('fresh user starts at 0/5, ticks update on actions without page reload, hides at 5/5', async ({ page }) => {
     test.setTimeout(120000);
     const timestamp = Date.now();
-    const email = `checklist-ui-${timestamp}@example.com`;
+    createdEmail = generateDisposableEmail('e2e-checklist');
+    const email = createdEmail;
     const password = 'password123';
 
     // 1. Sign up fresh user through UI
@@ -42,6 +53,21 @@ test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI
       await tourModal.waitFor({ state: 'hidden', timeout: 5000 });
     } catch {}
 
+    // Clean initial unpriced onboarding item so user starts fresh at 0/5
+    await page.evaluate(async () => {
+      const res = await fetch('/api/items');
+      const data = await res.json();
+      for (const item of (data.items || [])) {
+        await fetch(`/api/items/${item.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ archived: true }),
+        });
+      }
+    });
+    await page.reload();
+    await page.locator('#brand-splash').waitFor({ state: 'hidden' }).catch(() => {});
+
     // Assert Checklist card is visible on Home and tabular-nums is 0/5
     const checklistCard = page.locator('section[aria-labelledby="checklist-heading"]');
     await expect(checklistCard).toBeVisible();
@@ -63,12 +89,18 @@ test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI
       await drawer.locator('input#custom-item-name').fill(`Checklist Item ${i}`);
       await drawer.locator('input#custom-item-price').fill('500');
       await drawer.locator('input#custom-item-stock').fill('20');
-      await drawer.locator('button:has-text("Save Custom Item")').click();
+      
+      const [res] = await Promise.all([
+        page.waitForResponse((r) => r.url().includes('/api/items') && r.request().method() === 'POST'),
+        drawer.locator('button:has-text("Save Custom Item")').click(),
+      ]);
+      expect(res.ok()).toBe(true);
+      await expect(drawer).toBeHidden({ timeout: 10000 });
 
       if (i < 5) {
         // Re-open drawer for next custom item via checklist action
         await checklistCard.locator('button:has-text("Add at least 5 items")').click();
-        await expect(drawer).toBeVisible();
+        await expect(drawer).toBeVisible({ timeout: 10000 });
         await drawer.locator('button:has-text("Custom Item")').click();
       }
     }

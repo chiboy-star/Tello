@@ -9,6 +9,7 @@ export const ParsedEntrySchema = z.object({
   paymentType: z.enum(['cash', 'transfer', 'credit']).default('cash'),
   customerName: z.string().nullable().optional(),
   note: z.string().nullable().optional(),
+  warning: z.string().nullable().optional(),
   confidence: z.number().min(0).max(1).default(1.0),
 });
 

@@ -144,6 +144,7 @@ export class GeminiProvider implements AiProvider {
         paymentType: e.paymentType || 'cash',
         customerName: e.customerName || null,
         note: e.note || null,
+        warning: e.warning || null,
         confidence: typeof e.confidence === 'number' ? e.confidence : 0.9,
       };
     });

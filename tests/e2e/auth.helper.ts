@@ -102,3 +102,51 @@ export async function teardownTestUser(page: Page) {
     console.warn('Teardown test user warning:', err);
   }
 }
+
+/**
+ * Generates a disposable test user email matching the safe disposable pattern.
+ */
+export function generateDisposableEmail(prefix = 'e2e'): string {
+  const timestamp = Date.now();
+  const rand = Math.random().toString(36).substring(2, 7);
+  return `${prefix}-${timestamp}-${rand}@tallo-test.invalid`;
+}
+
+/**
+ * Safely deletes a disposable test user from Supabase auth and cascades all rows.
+ * Refuses to delete any non-test domain.
+ */
+export async function cleanupUserByEmail(email: string): Promise<void> {
+  const isSafeDisposable =
+    email.endsWith('@tallo-test.invalid') ||
+    email.endsWith('@example.com');
+
+  if (!isSafeDisposable) {
+    console.warn(`[cleanupUserByEmail] Refusing to delete non-disposable user: "${email}"`);
+    return;
+  }
+
+  try {
+    const dotenv = await import('dotenv');
+    dotenv.config({ path: '.env.local' });
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceKey) return;
+
+    const { createClient } = await import('@supabase/supabase-js');
+    const supabase = createClient(supabaseUrl, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    const { data: { users }, error } = await supabase.auth.admin.listUsers({ page: 1, perPage: 100 });
+    if (error || !users) return;
+
+    const target = users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
+    if (target) {
+      await supabase.auth.admin.deleteUser(target.id);
+      console.log(`[cleanupUserByEmail] Cleaned up disposable user ${email} (${target.id})`);
+    }
+  } catch (err) {
+    console.warn(`[cleanupUserByEmail] Teardown warning for ${email}:`, err);
+  }
+}
