@@ -40,6 +40,7 @@ describe('Comprehensive Insights Domain Tests (CODEBASE_SPEC Section 13)', () =>
       items,
       customers,
       entries,
+      today: periodEnd,
     });
 
     expect(facts.risers.some((r) => r.itemId === 'item-1' && r.changePct >= 0.3)).toBe(true);
@@ -147,6 +148,7 @@ describe('Comprehensive Insights Domain Tests (CODEBASE_SPEC Section 13)', () =>
       items,
       customers,
       entries,
+      today: periodEnd,
     });
 
     // item-1 has current_qty 2 and avgDaily 1 -> daysLeft 2 -> critical/low -> in restockSuggestions
