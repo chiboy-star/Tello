@@ -51,18 +51,15 @@ test.describe('E2E #2, #6, #9: Tap Sell & Undo, Debt Payment, Command Menu', () 
     test.setTimeout(60000);
     // Check initial balance if customer already exists in ledger
     await page.goto('/debts');
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.locator('tbody tr').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
     let prevBalance = 0;
     const existingRow = page.locator('tbody tr', { hasText: 'Mama Ngozi' });
-    try {
-      await existingRow.waitFor({ state: 'visible', timeout: 3000 });
+    if (await existingRow.isVisible().catch(() => false)) {
       const rowText = await existingRow.innerText();
       const match = rowText.match(/₦([\d,]+)/);
       if (match) {
         prevBalance = parseInt(match[1].replace(/,/g, ''), 10);
       }
-    } catch {
-      prevBalance = 0;
     }
 
     // 1. Record a credit sale to create customer debt
@@ -79,8 +76,9 @@ test.describe('E2E #2, #6, #9: Tap Sell & Undo, Debt Payment, Command Menu', () 
     await page.goto('/debts');
     await expect(page.locator('text=Mama Ngozi')).toBeVisible({ timeout: 15000 });
 
-    // 3. Record a debt payment of 2,000 NGN
-    await page.click('button:has-text("Record Payment")');
+    // 3. Record a debt payment of 2,000 NGN for Mama Ngozi
+    const mamaNgoziRow = page.locator('tbody tr', { hasText: 'Mama Ngozi' });
+    await mamaNgoziRow.locator('button:has-text("Record Payment")').click();
     await expect(page.locator('text=Record Payment: Mama Ngozi')).toBeVisible();
 
     await page.fill('input[placeholder="e.g. 5000"]', '2000');

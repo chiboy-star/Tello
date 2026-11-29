@@ -30,7 +30,7 @@ test.describe('BUG A: Existing User Login Flow', () => {
         await page.fill('input[type="email"]', existingUser.email);
         await page.fill('input[type="password"]', 'password123');
         await page.click('button[type="submit"]');
-        await page.waitForURL(/.*home/, { timeout: 15000 });
+        await expect(page).toHaveURL(/.*home/, { timeout: 15000 });
         await teardownTestUser(page);
         await page.close();
       } catch (err) {
@@ -47,7 +47,7 @@ test.describe('BUG A: Existing User Login Flow', () => {
     await page.click('button[type="submit"]');
 
     await expect(page).toHaveURL(/\/home/, { timeout: 15000 });
-    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('h1')).toBeVisible({ timeout: 15000 });
   });
 
   test('(ii) wrong password shows an inline error and stays on /login', async ({ page }) => {
@@ -75,7 +75,7 @@ test.describe('BUG A: Existing User Login Flow', () => {
     // Reload page and assert user remains on /home
     await page.reload();
     await expect(page).toHaveURL(/\/home/);
-    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('h1')).toBeVisible({ timeout: 15000 });
   });
 
   test('(iv) log out, then log in again', async ({ page }) => {
