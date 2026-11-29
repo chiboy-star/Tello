@@ -32,7 +32,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "node --dns-result-order=ipv4first ./node_modules/next/dist/bin/next dev",
+    command: "node --dns-result-order=ipv4first ./node_modules/next/dist/bin/next start",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,
