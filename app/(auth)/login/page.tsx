@@ -86,7 +86,7 @@ export default function LoginPage() {
           <h2 className="font-display text-xl font-bold tracking-tight text-[var(--text)] pt-2">
             Welcome back
           </h2>
-          <p className="text-xs text-[var(--text-muted)]">Sign in to your shop ledger</p>
+          <p className="text-xs text-[var(--text-muted)]">Sign in to your shop account</p>
         </div>
 
         {errorMsg && (

@@ -19,7 +19,7 @@ export default function OfflinePage() {
             You are offline
           </h1>
           <p className="mt-2 text-xs text-[var(--text-muted)] leading-relaxed">
-            No internet connection detected. Don&apos;t worry — Tallo lets you keep recording sales in Tap mode while offline. They will sync automatically when you reconnect.
+            No internet connection detected. Don&apos;t worry — Tallo lets you keep recording sales in Tap mode while offline. They will send automatically when you reconnect.
           </p>
         </div>
 

@@ -186,11 +186,11 @@ export default function ItemDetailPage() {
         </form>
       </div>
 
-      {/* History Ledger Table */}
+      {/* History Table */}
       <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden space-y-2 p-4">
         <div className="flex items-center gap-2 pb-2 border-b border-[var(--border)]">
           <Clock className="w-4 h-4 text-[var(--text-muted)]" />
-          <h2 className="font-display text-sm font-semibold text-[var(--text)]">Recent Ledger History</h2>
+          <h2 className="font-display text-sm font-semibold text-[var(--text)]">Recent Item History</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">

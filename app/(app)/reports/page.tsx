@@ -18,7 +18,8 @@ import {
   PackageCheck,
   ChevronRight,
   ChevronLeft,
-  CreditCard
+  CreditCard,
+  ChartNoAxesColumn,
 } from 'lucide-react';
 import { ScrollProgress } from '@/components/ui/scroll-progress';
 import { useReport } from '@/lib/query/hooks';
@@ -229,6 +230,24 @@ ${report.narrative}`;
               </Button>
             </div>
           )}
+          {/* Empty State for Zero Sales (A3) */}
+          {facts?.totals.saleCount === 0 && (
+            <div data-testid="reports-empty-state" className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] p-8 text-center space-y-3">
+              <ChartNoAxesColumn className="mx-auto h-10 w-10 text-[var(--text-muted)]" />
+              <div>
+                <h3 className="font-semibold text-sm text-[var(--text)]">No sales recorded yet</h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5 max-w-sm mx-auto">
+                  No sales recorded in this period. Make sales to see your revenue and profit reports.
+                </p>
+              </div>
+              <Link href="/sell" className="inline-block">
+                <Button className="bg-[#0E7C57] text-white hover:bg-[#0B6446] text-xs font-semibold gap-1.5 h-9 px-4">
+                  <TrendingUp className="h-4 w-4" /> Make a Sale
+                </Button>
+              </Link>
+            </div>
+          )}
+
           {/* Data Quality Notice */}
           {facts?.dataQuality === 'thin' && (
             <div className="flex items-center gap-2.5 rounded-[var(--r-md)] border border-[var(--warning)]/30 bg-[var(--surface)] p-4 text-xs font-medium text-[var(--text)]">

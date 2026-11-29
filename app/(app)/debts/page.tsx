@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatMoney } from '@/lib/domain/money';
-import { Search, Plus, Copy, Check, ChevronRight, Phone } from 'lucide-react';
+import { Search, Plus, Copy, Check, ChevronRight, Phone, Users } from 'lucide-react';
 import { useCustomers } from '@/lib/query/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { DebtsSkeleton } from '@/components/skeletons';
@@ -102,7 +102,7 @@ export default function DebtsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]">
-            Customers & Credit Ledger
+            Customers & Credit
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">
             Track customer credit balances, log repayments, and send payment reminders
@@ -199,8 +199,24 @@ export default function DebtsPage() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="p-10 text-center text-xs text-[var(--text-muted)]">
-                    No customers found matching your search.
+                  <td colSpan={4} className="p-12 text-center text-xs text-[var(--text-muted)]">
+                    <div className="py-2 space-y-3">
+                      <Users className="mx-auto h-8 w-8 text-[var(--text-muted)]" />
+                      <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+                        {customers.length === 0
+                          ? 'No customers saved yet. Add a customer to track credit and repayments.'
+                          : 'No customers found matching your search.'}
+                      </p>
+                      {customers.length === 0 && (
+                        <Button
+                          type="button"
+                          onClick={() => setShowAddCustomer(true)}
+                          className="bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] text-xs font-semibold gap-1.5 h-8 px-4"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Add Customer
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               )}

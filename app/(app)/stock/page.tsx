@@ -676,8 +676,19 @@ export default function StockPage() {
                   {purchases.length === 0 && (
                     <tr>
                       <td colSpan={6} className="p-12 text-center text-xs text-[var(--text-muted)]">
-                        <Boxes className="mx-auto h-8 w-8 text-[var(--text-muted)] mb-2" />
-                        No bulk purchases recorded yet. Click &ldquo;Record Purchase&rdquo; to add stock in cartons, crates, or packs.
+                        <div className="py-2 space-y-3">
+                          <Boxes className="mx-auto h-8 w-8 text-[var(--text-muted)]" />
+                          <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+                            No purchases recorded yet. Add stock in cartons, crates, or packs.
+                          </p>
+                          <Button
+                            type="button"
+                            onClick={() => setPurchaseDrawerOpen(true)}
+                            className="bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] text-xs font-semibold gap-1.5 h-8 px-4"
+                          >
+                            <Plus className="h-3.5 w-3.5" /> Record Purchase
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -698,7 +709,7 @@ export default function StockPage() {
               Stock Audit &amp; Correction Activity
             </h2>
             <span className="text-xs text-[var(--text-muted)]">
-              Showing last {activityEntries.length} entries
+              Showing last {activityEntries.length} activities
             </span>
           </div>
 
@@ -792,8 +803,20 @@ export default function StockPage() {
                   {activityEntries.length === 0 && (
                     <tr>
                       <td colSpan={6} className="p-12 text-center text-xs text-[var(--text-muted)]">
-                        <History className="mx-auto h-8 w-8 text-[var(--text-muted)] mb-2" />
-                        No stock adjustments or audit logs recorded yet.
+                        <div className="py-2 space-y-3">
+                          <History className="mx-auto h-8 w-8 text-[var(--text-muted)]" />
+                          <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
+                            No stock changes recorded yet. Adjust or count your items to track history.
+                          </p>
+                          <Button
+                            type="button"
+                            onClick={() => handleTopTabChange('items')}
+                            variant="outline"
+                            className="text-xs font-semibold gap-1.5 h-8 px-4"
+                          >
+                            <Plus className="h-3.5 w-3.5" /> Fix stock
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -1072,16 +1095,35 @@ export default function StockPage() {
                 className="mt-1 h-9 text-xs tabular-nums"
               />
               {purchaseCostPerPack !== '' && Number(purchaseCostPerPack) > 0 && (
-                <div className="mt-1.5 flex items-center justify-between text-xs text-[var(--text-muted)]">
-                  <span>
-                    Total Cost: <span className="font-bold text-[var(--text)]">{formatMoney(toMinor(Number(purchaseCostPerPack) * purchasePackCount))}</span>
-                  </span>
-                  <span>
-                    Unit Cost:{' '}
-                    <span className="font-bold text-[var(--brand)]">
-                      {formatMoney(Math.round(toMinor(Number(purchaseCostPerPack)) / purchaseUnitsPerPack))}
+                <div className="mt-2 space-y-2">
+                  <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                    <span>
+                      Total Cost: <span className="font-bold text-[var(--text)]">{formatMoney(toMinor(Number(purchaseCostPerPack) * purchasePackCount))}</span>
                     </span>
-                  </span>
+                    <span>
+                      Unit Cost:{' '}
+                      <span className="font-bold text-[var(--brand)]">
+                        {formatMoney(Math.round(toMinor(Number(purchaseCostPerPack)) / purchaseUnitsPerPack))}
+                      </span>
+                    </span>
+                  </div>
+                  {/* Suggested Selling Price (B2) */}
+                  <div className="rounded-[var(--r-sm)] bg-[var(--surface-2)]/60 border border-[var(--border)] p-2 text-xs space-y-1">
+                    <div className="flex items-center justify-between text-[var(--text)]">
+                      <span className="font-medium">Suggested Selling Price:</span>
+                      <span className="font-bold text-[var(--brand)]">
+                        {formatMoney(
+                          Math.round(
+                            (Math.round(toMinor(Number(purchaseCostPerPack)) / purchaseUnitsPerPack)) *
+                            (1 + (parseFloat(typeof window !== 'undefined' ? localStorage.getItem('tallo.default_margin') || '20' : '20') || 20) / 100)
+                          )
+                        )}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-[var(--text-muted)]">
+                      Based on unit cost + {typeof window !== 'undefined' ? localStorage.getItem('tallo.default_margin') || '20' : '20'}% markup assumption (editable in Settings, never auto-applied).
+                    </p>
+                  </div>
                 </div>
               )}
             </div>

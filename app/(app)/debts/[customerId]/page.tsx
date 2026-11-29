@@ -151,11 +151,11 @@ export default function CustomerDebtDetailPage() {
         </div>
       </div>
 
-      {/* Customer Ledger History */}
+      {/* Customer Payment & Purchase History */}
       <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden space-y-2 p-4">
         <div className="flex items-center gap-2 pb-2 border-b border-[var(--border)]">
           <Clock className="w-4 h-4 text-[var(--text-muted)]" />
-          <h3 className="font-display text-sm font-semibold text-[var(--text)]">Customer Ledger History</h3>
+          <h3 className="font-display text-sm font-semibold text-[var(--text)]">Payment &amp; Purchase History</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">

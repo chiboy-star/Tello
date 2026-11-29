@@ -224,8 +224,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
             <span>
               {!isOnline
-                ? (offlineCount > 0 ? `You are offline (${offlineCount} waiting to sync)` : 'You are offline')
-                : `${offlineCount} waiting to sync`}
+                ? (offlineCount > 0 ? `You are offline (${offlineCount} waiting to send)` : 'You are offline')
+                : `${offlineCount} waiting to send`}
             </span>
           </div>
           {isOnline && offlineCount > 0 && (
@@ -236,7 +236,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }}
               className="flex items-center gap-1 rounded-sm bg-text px-2 py-0.5 text-xs text-surface hover:opacity-90 transition-opacity"
             >
-              <RefreshCw className="h-3 w-3" /> Sync Now
+              <RefreshCw className="h-3 w-3" /> Send Now
             </button>
           )}
         </div>
@@ -506,7 +506,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onMouseEnter={() => prefetchTab(item.href)}
                 onFocus={() => prefetchTab(item.href)}
                 className="relative z-10 flex -translate-y-2 flex-col items-center justify-center hit-slop min-h-[44px] min-w-[44px]"
-                aria-label="Record Sale"
+                aria-label="Sell"
               >
                 <div
                   className={`flex h-12 w-12 items-center justify-center rounded-full text-on-brand shadow-subtle transition-all active:scale-95 ${
