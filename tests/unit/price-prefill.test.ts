@@ -3,7 +3,7 @@ import { CATALOG_ITEMS, getCatalogItemById } from '@/lib/catalog/catalog.data';
 
 describe('Catalog Reference Prices & Prefill Logic', () => {
   it('catalog items have valid structure and verified reference prices with null for unverified', () => {
-    expect(CATALOG_ITEMS.length).toBe(75);
+    expect(CATALOG_ITEMS.length).toBe(83);
 
     let pricedCount = 0;
     let nullCount = 0;
@@ -26,7 +26,7 @@ describe('Catalog Reference Prices & Prefill Logic', () => {
     }
 
     expect(pricedCount).toBe(75);
-    expect(nullCount).toBe(0);
+    expect(nullCount).toBe(8);
   });
 
   it('getCatalogItemById retrieves reference prices accurately', () => {

@@ -35,3 +35,36 @@ alter table if exists profiles
 -- 5. Items sell_price_source tracking
 alter table if exists items
   add column if not exists sell_price_source text check (sell_price_source in ('estimate', 'user'));
+
+-- 6. Insert missing everyday staples as single retail units (safe: where not exists)
+insert into catalog_items (category, name, unit, pack_size, pack_unit, aliases, business_types, is_default, sort_order)
+select 'food', 'Eggs', 'piece', 30, 'crate', '{"egg","crate of eggs","fresh eggs"}', '{retail,wholesale}', true, 76
+where not exists (select 1 from catalog_items where name = 'Eggs');
+
+insert into catalog_items (category, name, unit, aliases, business_types, is_default, sort_order)
+select 'food', 'Yam', 'tuber', '{"yam tuber","ji","isu"}', '{retail,wholesale}', true, 77
+where not exists (select 1 from catalog_items where name = 'Yam');
+
+insert into catalog_items (category, name, unit, aliases, business_types, is_default, sort_order)
+select 'food', 'Plantain', 'bunch', '{"ripe plantain","unripe plantain","dodo","oghede"}', '{retail,wholesale}', true, 78
+where not exists (select 1 from catalog_items where name = 'Plantain');
+
+insert into catalog_items (category, name, unit, aliases, business_types, is_default, sort_order)
+select 'food', 'Onions', 'piece', '{"onion","red onions","alubosa","albasa"}', '{retail,wholesale}', true, 79
+where not exists (select 1 from catalog_items where name = 'Onions');
+
+insert into catalog_items (category, name, unit, aliases, business_types, is_default, sort_order)
+select 'food', 'Tomatoes', 'piece', '{"fresh tomatoes","tomato","tomati"}', '{retail,wholesale}', true, 80
+where not exists (select 1 from catalog_items where name = 'Tomatoes');
+
+insert into catalog_items (category, name, unit, aliases, business_types, is_default, sort_order)
+select 'food', 'Fresh Pepper', 'portion', '{"pepper","ata rodo","scotch bonnet","habanero"}', '{retail,wholesale}', true, 81
+where not exists (select 1 from catalog_items where name = 'Fresh Pepper');
+
+insert into catalog_items (category, name, unit, pack_size, pack_unit, aliases, business_types, is_default, sort_order)
+select 'everyday', 'Biro (Ballpoint Pen)', 'piece', 50, 'pack', '{"pen","biro","blue biro","black biro"}', '{retail,wholesale}', true, 82
+where not exists (select 1 from catalog_items where name = 'Biro (Ballpoint Pen)');
+
+insert into catalog_items (category, name, unit, aliases, business_types, is_default, sort_order)
+select 'everyday', 'Recharge Card', 'card', '{"mtn card","airtel card","glo card","airtime"}', '{retail,wholesale}', true, 83
+where not exists (select 1 from catalog_items where name = 'Recharge Card');
