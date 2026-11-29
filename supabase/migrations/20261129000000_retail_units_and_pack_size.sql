@@ -1,0 +1,36 @@
+-- Migration: 20261129000000_retail_units_and_pack_size.sql
+-- Description:
+-- 1. Ensure catalog retail units represent single consumer units (Chi Exotic & Hollandia -> 'pack').
+-- 2. Add pack_size & pack_unit metadata to catalog_items for Purchases bulk conversion.
+-- 3. Add profiles.tour_seen_at for skippable welcome tour persistence.
+-- 4. Ensure items.sell_price_source column exists with check constraint.
+-- 5. Safe & idempotent: repeatable without side effects, leaves users' existing items untouched.
+
+-- 1. Add pack metadata columns to catalog_items
+alter table if exists catalog_items
+  add column if not exists pack_size integer,
+  add column if not exists pack_unit text;
+
+-- 2. Reconcile retail units: single consumer units for retail
+update catalog_items
+set unit = 'pack',
+    pack_size = 10,
+    pack_unit = 'carton'
+where name in ('Chi Exotic Juice 1L', 'Hollandia Yoghurt 1L');
+
+-- 3. Update pack metadata for wholesaleable catalog items
+update catalog_items set pack_size = 40, pack_unit = 'carton' where name in ('Indomie Chicken', 'Indomie Onion');
+update catalog_items set pack_size = 40, pack_unit = 'carton' where name = 'Indomie Superpack';
+update catalog_items set pack_size = 12, pack_unit = 'pack of 12' where name in ('Coca-Cola 50cl', 'Fanta Orange 50cl', 'Sprite 50cl', 'Pepsi 50cl');
+update catalog_items set pack_size = 24, pack_unit = 'pack of 24' where name in ('Amstel Malta', 'Maltina Can');
+update catalog_items set pack_size = 20, pack_unit = 'bag' where name = 'Pure Water';
+update catalog_items set pack_size = 12, pack_unit = 'carton' where name = 'Peak Milk Tin';
+update catalog_items set pack_size = 50, pack_unit = 'roll' where name in ('Peak Milk Sachet', 'Milo Sachet', 'Dano Milk Sachet');
+
+-- 4. Welcome Tour seen timestamp on profiles
+alter table if exists profiles
+  add column if not exists tour_seen_at timestamptz;
+
+-- 5. Items sell_price_source tracking
+alter table if exists items
+  add column if not exists sell_price_source text check (sell_price_source in ('estimate', 'user'));

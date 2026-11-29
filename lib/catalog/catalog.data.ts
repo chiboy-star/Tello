@@ -10,6 +10,8 @@ export interface CatalogSeedItem {
   refPriceLow?: number;    // NGN open market / bulk tier
   refPriceHigh?: number;   // NGN supermarket tier
   costPrice?: number;      // NGN estimated wholesale cost
+  packSize?: number;       // wholesale packaging count for Purchases conversion
+  packUnit?: string;       // wholesale pack name (e.g. carton, crate, bag)
   refPriceSource?: string;
   refPriceConfidence?: 'high' | 'medium' | 'low';
 }
@@ -19,6 +21,8 @@ export const CATALOG_ITEMS: CatalogSeedItem[] = [
     category: 'everyday',
     name: 'Indomie Chicken',
     unit: 'pack',
+    packSize: 40,
+    packUnit: 'carton',
     aliases: ["indomie chicken"],
     businessTypes: ['retail', 'wholesale'],
     isDefault: true,
@@ -34,6 +38,8 @@ export const CATALOG_ITEMS: CatalogSeedItem[] = [
     category: 'everyday',
     name: 'Indomie Onion',
     unit: 'pack',
+    packSize: 40,
+    packUnit: 'carton',
     aliases: ["indomie onion"],
     businessTypes: ['retail', 'wholesale'],
     isDefault: true,
@@ -49,6 +55,8 @@ export const CATALOG_ITEMS: CatalogSeedItem[] = [
     category: 'everyday',
     name: 'Indomie Superpack',
     unit: 'pack',
+    packSize: 40,
+    packUnit: 'carton',
     aliases: ["indomie superpack"],
     businessTypes: ['retail', 'wholesale'],
     isDefault: true,
@@ -64,6 +72,8 @@ export const CATALOG_ITEMS: CatalogSeedItem[] = [
     category: 'everyday',
     name: 'Pure Water',
     unit: 'sachet',
+    packSize: 20,
+    packUnit: 'bag',
     aliases: ["pure water"],
     businessTypes: ['retail', 'wholesale'],
     isDefault: true,
@@ -469,6 +479,8 @@ export const CATALOG_ITEMS: CatalogSeedItem[] = [
     category: 'drinks',
     name: 'Coca-Cola 50cl',
     unit: 'bottle',
+    packSize: 12,
+    packUnit: 'pack of 12',
     aliases: ["coca-cola 50cl"],
     businessTypes: ['retail', 'wholesale'],
     isDefault: true,
@@ -544,6 +556,8 @@ export const CATALOG_ITEMS: CatalogSeedItem[] = [
     category: 'drinks',
     name: 'Amstel Malta',
     unit: 'can',
+    packSize: 24,
+    packUnit: 'pack of 24',
     aliases: ["amstel malta"],
     businessTypes: ['retail', 'wholesale'],
     isDefault: true,
@@ -618,7 +632,9 @@ export const CATALOG_ITEMS: CatalogSeedItem[] = [
   {
     category: 'drinks',
     name: 'Chi Exotic Juice 1L',
-    unit: 'carton',
+    unit: 'pack',
+    packSize: 10,
+    packUnit: 'carton',
     aliases: ["chi exotic juice 1l"],
     businessTypes: ['retail', 'wholesale'],
     isDefault: false,
@@ -633,7 +649,9 @@ export const CATALOG_ITEMS: CatalogSeedItem[] = [
   {
     category: 'drinks',
     name: 'Hollandia Yoghurt 1L',
-    unit: 'carton',
+    unit: 'pack',
+    packSize: 10,
+    packUnit: 'carton',
     aliases: ["hollandia yoghurt 1l"],
     businessTypes: ['retail', 'wholesale'],
     isDefault: false,
