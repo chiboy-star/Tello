@@ -595,7 +595,7 @@ export function AddItemDrawer({
                   className="h-10 text-xs bg-[var(--surface)] tabular-nums"
                 />
                 <p className="text-[10px] text-[var(--text-muted)]">
-                  Recorded as an opening stock restock entry in your ledger.
+                  Saved as your starting stock count.
                 </p>
               </div>
 

@@ -9,7 +9,7 @@ import { Check, ChevronRight, Store, Package, Plus, Loader2, ArrowLeft } from 'l
 import { BrandLogo } from '@/components/brand-logo';
 
 export default function OnboardingPage() {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [businessType, setBusinessType] = useState<'retail' | 'wholesale'>('retail');
   const [shopName, setShopName] = useState('');
   
@@ -28,6 +28,7 @@ export default function OnboardingPage() {
   const [selectedItems, setSelectedItems] = useState<Map<string, { name: string; unit: string; sellPrice?: number }>>(new Map());
   const [customItemName, setCustomItemName] = useState('');
   const [customItemUnit, setCustomItemUnit] = useState('piece');
+  const [itemPrices, setItemPrices] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -77,7 +78,7 @@ export default function OnboardingPage() {
     setCustomItemName('');
   };
 
-  const handleComplete = async () => {
+  const handleComplete = async (overridePrices?: Record<string, string>) => {
     if (selectedItems.size === 0) {
       setErrorMsg('Please select at least one item for your shop.');
       return;
@@ -94,11 +95,16 @@ export default function OnboardingPage() {
         headers['Authorization'] = `Bearer ${sessionData.session.access_token}`;
       }
 
-      const itemsPayload = Array.from(selectedItems.values()).map((it) => ({
-        name: it.name,
-        unit: it.unit,
-        sellPrice: it.sellPrice || null,
-      }));
+      const pricesToUse = overridePrices ?? itemPrices;
+      const itemsPayload = Array.from(selectedItems.values()).map((it) => {
+        const customPriceStr = pricesToUse[it.name];
+        const customPriceNum = customPriceStr ? parseFloat(customPriceStr) : null;
+        return {
+          name: it.name,
+          unit: it.unit,
+          sellPrice: customPriceNum && !isNaN(customPriceNum) && customPriceNum > 0 ? customPriceNum : it.sellPrice || null,
+        };
+      });
 
       const res = await fetch('/api/onboarding/complete', {
         method: 'POST',
@@ -136,6 +142,15 @@ export default function OnboardingPage() {
     return matchesBiz && matchesCat && matchesSearch;
   });
 
+  // Selected items sorted unpriced first for Step 4
+  const sortedSelectedItems = Array.from(selectedItems.values()).sort((a, b) => {
+    const aPrice = itemPrices[a.name] || a.sellPrice;
+    const bPrice = itemPrices[b.name] || b.sellPrice;
+    if (!aPrice && bPrice) return -1;
+    if (aPrice && !bPrice) return 1;
+    return a.name.localeCompare(b.name);
+  });
+
   return (
     <main id="main-content" className="min-h-screen bg-[var(--bg)] px-4 py-8 flex flex-col justify-between">
       <div className="mx-auto w-full max-w-2xl">
@@ -143,21 +158,22 @@ export default function OnboardingPage() {
         <div className="flex items-center justify-between mb-8">
           <BrandLogo size="md" />
           <div className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">
-            Step {step} of 3
+            Step {step} of 4
           </div>
         </div>
 
         {/* Top Progress Bar */}
         <div className="mb-8">
-          <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)] uppercase mb-2">
-            <span className={step >= 1 ? 'text-[var(--brand)] font-bold' : ''}>1. Business Type</span>
+          <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold text-[var(--text-muted)] uppercase mb-2">
+            <span className={step >= 1 ? 'text-[var(--brand)] font-bold' : ''}>1. Type</span>
             <span className={step >= 2 ? 'text-[var(--brand)] font-bold' : ''}>2. Categories</span>
-            <span className={step >= 3 ? 'text-[var(--brand)] font-bold' : ''}>3. Initial Stock</span>
+            <span className={step >= 3 ? 'text-[var(--brand)] font-bold' : ''}>3. Items</span>
+            <span className={step >= 4 ? 'text-[var(--brand)] font-bold' : ''}>4. Prices</span>
           </div>
           <div className="h-1.5 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
             <div
               className="h-full rounded-full bg-[var(--brand)] transition-all duration-300 ease-out"
-              style={{ width: `${(step / 3) * 100}%` }}
+              style={{ width: `${(step / 4) * 100}%` }}
             />
           </div>
         </div>
@@ -378,14 +394,95 @@ export default function OnboardingPage() {
                 <strong>{selectedItems.size}</strong> items selected. You can adjust prices and stock counts anytime.
               </div>
 
-              <div className="flex items-center justify-between pt-4 border-t border-[var(--border)]">
-                <Button variant="outline" onClick={() => setStep(2)} className="gap-2 text-xs h-10">
+              <div className="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-[var(--border)] gap-3">
+                <Button variant="outline" onClick={() => setStep(2)} className="gap-2 text-xs h-10 w-full sm:w-auto">
                   <ArrowLeft className="h-4 w-4" /> Back
                 </Button>
-                <Button onClick={handleComplete} disabled={submitting} className="gap-2 font-semibold text-xs h-10 px-5">
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  Finish Setup & Open Shop
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setStep(4)}
+                    disabled={selectedItems.size === 0}
+                    className="gap-1.5 font-semibold text-xs h-10 px-4 flex-1 sm:flex-initial"
+                  >
+                    Set Prices Now <ChevronRight className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    onClick={() => handleComplete()}
+                    disabled={submitting || selectedItems.size === 0}
+                    className="gap-2 font-semibold text-xs h-10 px-5 flex-1 sm:flex-initial"
+                  >
+                    {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    Finish Setup & Open Shop
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4: SET PRICES (OPTIONAL & SKIPPABLE) */}
+          {step === 4 && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text)]">
+                  Set your prices
+                </h2>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  Enter selling prices for your selected items (unpriced items first), or skip and set them anytime.
+                </p>
+              </div>
+
+              {/* Selected items list, unpriced first */}
+              <div className="max-h-80 overflow-y-auto rounded-[var(--r-md)] border border-[var(--border)] divide-y divide-[var(--border)] bg-[var(--surface)]">
+                {sortedSelectedItems.map((item) => {
+                  const currentPrice = itemPrices[item.name] ?? (item.sellPrice ? String(item.sellPrice) : '');
+                  return (
+                    <div key={item.name} className="flex items-center justify-between p-3.5 gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-xs text-[var(--text)] truncate">{item.name}</div>
+                        <div className="text-[11px] text-[var(--text-muted)]">Unit: {item.unit}</div>
+                      </div>
+                      <div className="relative w-32 shrink-0">
+                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--text-muted)]">₦</span>
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          placeholder="0"
+                          value={currentPrice}
+                          onChange={(e) => setItemPrices((prev) => ({ ...prev, [item.name]: e.target.value }))}
+                          className="pl-6 h-9 text-xs font-semibold tabular-nums"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-[var(--border)] gap-3">
+                <Button variant="outline" onClick={() => setStep(3)} className="gap-2 text-xs h-10 w-full sm:w-auto">
+                  <ArrowLeft className="h-4 w-4" /> Back
                 </Button>
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => handleComplete()}
+                    disabled={submitting}
+                    className="text-xs h-10 px-4 text-[var(--text-muted)] hover:text-[var(--text)] flex-1 sm:flex-initial"
+                  >
+                    Skip for now
+                  </Button>
+                  <Button
+                    onClick={() => handleComplete()}
+                    disabled={submitting}
+                    className="gap-2 font-semibold text-xs h-10 px-5 flex-1 sm:flex-initial bg-[#0E7C57] text-white hover:bg-[#0B6446]"
+                  >
+                    {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    Finish Setup & Open Shop
+                  </Button>
+                </div>
               </div>
             </div>
           )}
