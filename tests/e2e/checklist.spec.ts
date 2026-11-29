@@ -85,6 +85,7 @@ test.describe('Part 3: Getting Started Checklist Real State Transitions (Pure UI
     await page.fill('input#customer-name', 'Chinedu Okeke');
     await page.fill('input#customer-phone', '08012345678');
     await page.click('button:has-text("Save Customer")');
+    await expect(page.locator('text=Chinedu Okeke').first()).toBeVisible({ timeout: 10000 });
 
     // Navigate back to Home via bottom navigation
     await page.locator('a[href="/home"]:visible').first().click();

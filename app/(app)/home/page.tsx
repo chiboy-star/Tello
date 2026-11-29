@@ -512,7 +512,7 @@ export default function HomePage() {
           </div>
 
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {checklist.map((item, idx) => {
+            {checklist.map((item) => {
               const content = (
                 <div
                   className={`flex items-center gap-2.5 px-3 py-2 rounded-[var(--r-sm)] border text-xs font-medium transition-colors ${
@@ -538,7 +538,7 @@ export default function HomePage() {
                 return (
                   <button
                     type="button"
-                    key={idx}
+                    key={item.key}
                     className="text-left w-full focus:outline-none"
                     onClick={() => window.dispatchEvent(new CustomEvent('tallo-open-add-item'))}
                   >
@@ -548,12 +548,12 @@ export default function HomePage() {
               }
               if (item.href) {
                 return (
-                  <Link key={idx} href={item.href}>
+                  <Link key={item.key} href={item.href}>
                     {content}
                   </Link>
                 );
               }
-              return <div key={idx}>{content}</div>;
+              return <div key={item.key}>{content}</div>;
             })}
           </div>
         </section>

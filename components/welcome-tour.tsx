@@ -25,16 +25,16 @@ const CARDS = [
         <polyline points="94,34 97,37 102,31" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         {/* Tile 2 */}
         <rect x="125" y="20" width="95" height="48" rx="8" fill="var(--surface, #ffffff)" stroke="var(--border, #e5e7eb)" strokeWidth="1" />
-        <rect x="135" y="30" width="45" height="8" rx="3" fill="var(--text-muted, #9ca3af)" />
-        <rect x="135" y="44" width="20" height="6" rx="2" fill="var(--text-muted, #9ca3af)" fillOpacity="0.5" />
+        <rect x="135" y="30" width="45" height="8" rx="3" fill="var(--text-muted, #5B6760)" />
+        <rect x="135" y="44" width="20" height="6" rx="2" fill="var(--text-muted, #5B6760)" fillOpacity="0.5" />
         {/* Tile 3 */}
         <rect x="20" y="76" width="95" height="48" rx="8" fill="var(--surface, #ffffff)" stroke="var(--border, #e5e7eb)" strokeWidth="1" />
-        <rect x="30" y="86" width="50" height="8" rx="3" fill="var(--text-muted, #9ca3af)" />
-        <rect x="30" y="100" width="22" height="6" rx="2" fill="var(--text-muted, #9ca3af)" fillOpacity="0.5" />
+        <rect x="30" y="86" width="50" height="8" rx="3" fill="var(--text-muted, #5B6760)" />
+        <rect x="30" y="100" width="22" height="6" rx="2" fill="var(--text-muted, #5B6760)" fillOpacity="0.5" />
         {/* Tile 4 */}
         <rect x="125" y="76" width="95" height="48" rx="8" fill="var(--surface, #ffffff)" stroke="var(--border, #e5e7eb)" strokeWidth="1" />
-        <rect x="135" y="86" width="38" height="8" rx="3" fill="var(--text-muted, #9ca3af)" />
-        <rect x="135" y="100" width="26" height="6" rx="2" fill="var(--text-muted, #9ca3af)" fillOpacity="0.5" />
+        <rect x="135" y="86" width="38" height="8" rx="3" fill="var(--text-muted, #5B6760)" />
+        <rect x="135" y="100" width="26" height="6" rx="2" fill="var(--text-muted, #5B6760)" fillOpacity="0.5" />
       </svg>
     ),
   },
@@ -75,13 +75,13 @@ const CARDS = [
         <text x="56" y="60" textAnchor="middle" fill="#0E7C57" fontSize="12" fontWeight="bold">M</text>
         {/* Name and subtitle */}
         <rect x="78" y="46" width="70" height="8" rx="2" fill="var(--text, #111827)" />
-        <rect x="78" y="58" width="40" height="6" rx="2" fill="var(--text-muted, #9ca3af)" />
+        <rect x="78" y="58" width="40" height="6" rx="2" fill="var(--text-muted, #5B6760)" />
         {/* Debt badge */}
         <rect x="156" y="46" width="44" height="18" rx="4" fill="#FFFBEB" stroke="#F5B83D" strokeWidth="1" />
         <text x="178" y="59" textAnchor="middle" fill="#B45309" fontSize="10" fontWeight="bold">₦4,500</text>
         {/* Divider & Status */}
         <line x1="42" y1="80" x2="198" y2="80" stroke="var(--border, #f3f4f6)" strokeWidth="1" />
-        <rect x="42" y="88" width="55" height="6" rx="2" fill="var(--text-muted, #9ca3af)" />
+        <rect x="42" y="88" width="55" height="6" rx="2" fill="var(--text-muted, #5B6760)" />
         <circle cx="192" cy="91" r="4" fill="#F5B83D" />
       </svg>
     ),
@@ -240,14 +240,14 @@ export function WelcomeTour({ initialOpen = false, onFinish }: WelcomeTourProps)
           <Button
             type="button"
             onClick={handleNext}
-            aria-label={isLast ? 'Done' : 'Next'}
+            aria-label={isLast ? 'Got it' : 'Next'}
             data-testid="tour-next-button"
             className="h-11 min-h-[44px] px-6 text-sm font-semibold bg-[#0E7C57] text-white hover:bg-[#0B6446] gap-1 flex-1 sm:flex-initial justify-center"
           >
             {isLast ? (
               <>
                 <Check className="w-4 h-4" />
-                Done
+                Got it
               </>
             ) : (
               <>

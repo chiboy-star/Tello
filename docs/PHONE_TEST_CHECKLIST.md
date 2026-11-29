@@ -13,7 +13,7 @@ A structured, printable manual test checklist for validating Tallo on physical m
 | 7 | Complete onboarding | Redirects to `/home`; 3-card Welcome Tour appears once | [ ] | [ ] | |
 | 8 | Welcome Tour Card 1: Tap to record | Text <= 12 words, clean SVG illustration, Skip (48px) visible | [ ] | [ ] | |
 | 9 | Welcome Tour Card 2: Voice & snap | Swipe left advances to Card 2, Back button returns to Card 1 | [ ] | [ ] | |
-| 10 | Welcome Tour Card 3: Customer debts | Card 3 shows "Done" button; tapping Done closes modal and persists | [ ] | [ ] | |
+| 10 | Welcome Tour Card 3: Customer debts | Card 3 shows "Got it" button; tapping Got it closes modal and persists | [ ] | [ ] | |
 | 11 | Guided First Sale prompt on Home | Prominent "Make your first sale" card visible for 0-sale shop | [ ] | [ ] | |
 | 12 | Tap guided card to open `/sell` | Opens `/sell` with first priced tile highlighted ("Tap here") | [ ] | [ ] | |
 | 13 | Record first sale via highlighted tile | Tile increments, bottom bar confirms; shows "First sale recorded" | [ ] | [ ] | |
