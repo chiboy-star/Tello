@@ -607,7 +607,7 @@ export default function SellPage() {
         >
           <span>
             {guidedMode
-              ? `First sale recorded: ${formatMoney(lastSaleAmountMinor)}. Well done. Sale recorded successfully`
+              ? `First sale recorded: ${formatMoney(lastSaleAmountMinor)}. Well done.`
               : 'Sale recorded successfully'}
           </span>
           <Button size="sm" variant="secondary" onClick={handleUndo} className="h-7 gap-1 text-xs font-semibold">

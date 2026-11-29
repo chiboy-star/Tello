@@ -27,9 +27,10 @@ update catalog_items set pack_size = 20, pack_unit = 'bag' where name = 'Pure Wa
 update catalog_items set pack_size = 12, pack_unit = 'carton' where name = 'Peak Milk Tin';
 update catalog_items set pack_size = 50, pack_unit = 'roll' where name in ('Peak Milk Sachet', 'Milo Sachet', 'Dano Milk Sachet');
 
--- 4. Welcome Tour seen timestamp on profiles
+-- 4. Welcome Tour seen timestamp & default margin on profiles
 alter table if exists profiles
-  add column if not exists tour_seen_at timestamptz;
+  add column if not exists tour_seen_at timestamptz,
+  add column if not exists default_profit_margin_percent integer default 20;
 
 -- 5. Items sell_price_source tracking
 alter table if exists items

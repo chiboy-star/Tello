@@ -52,6 +52,12 @@ export default function SettingsPage() {
       setShopName(settingsData.profile.shop_name || '');
       setCurrency(settingsData.profile.currency || 'NGN');
       setTimezone(settingsData.profile.timezone || 'Africa/Lagos');
+      if (typeof settingsData.profile.default_profit_margin_percent === 'number') {
+        setProfitMargin(String(settingsData.profile.default_profit_margin_percent));
+        try {
+          localStorage.setItem('tallo.default_margin', String(settingsData.profile.default_profit_margin_percent));
+        } catch {}
+      }
     }
   }, [settingsData]);
 
@@ -61,6 +67,7 @@ export default function SettingsPage() {
     setSavedSuccess(false);
 
     try {
+      const marginVal = parseInt(profitMargin, 10) || 20;
       const res = await fetch('/api/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -69,6 +76,7 @@ export default function SettingsPage() {
           shopName,
           currency,
           timezone,
+          defaultProfitMarginPercent: marginVal,
         }),
       });
 

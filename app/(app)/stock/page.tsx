@@ -1014,9 +1014,13 @@ export default function StockPage() {
                     const it = items.find((i: any) => i.id === val);
                     if (it?.usual_units_per_pack) {
                       setPurchaseUnitsPerPack(Number(it.usual_units_per_pack));
+                    } else if (it?.pack_size) {
+                      setPurchaseUnitsPerPack(Number(it.pack_size));
                     }
                     if (it?.usual_pack_type) {
                       setPurchasePackType(it.usual_pack_type);
+                    } else if (it?.pack_unit) {
+                      setPurchasePackType(it.pack_unit);
                     }
                   }}
                   placeholder="Choose item to restock..."
