@@ -15,15 +15,123 @@ ALTER TABLE entries
   ADD COLUMN IF NOT EXISTS cost_per_pack_minor BIGINT,
   ADD COLUMN IF NOT EXISTS supplier TEXT;
 
--- 2. Extend items table schema for usual packs and non-negative stock constraint
+-- 2. Dedicated Stock Activity Audit Log table (created early so corrections can log to it)
+CREATE TABLE IF NOT EXISTS stock_activity (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  item_id UUID NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  action TEXT NOT NULL CHECK (action IN ('adjustment', 'restock', 'sale', 'void')),
+  reason TEXT,
+  before_qty NUMERIC(12,2) NOT NULL,
+  after_qty NUMERIC(12,2) NOT NULL,
+  delta NUMERIC(12,2) NOT NULL,
+  note TEXT,
+  batch_id UUID,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE stock_activity ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Users own stock activity" ON stock_activity;
+CREATE POLICY "Users own stock activity"
+  ON stock_activity FOR ALL
+  TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+CREATE INDEX IF NOT EXISTS idx_stock_activity_user_item ON stock_activity(user_id, item_id, created_at DESC);
+
+-- 3. Extend items table schema for usual packs
 ALTER TABLE items
   ADD COLUMN IF NOT EXISTS usual_pack_type TEXT,
   ADD COLUMN IF NOT EXISTS usual_units_per_pack NUMERIC(12,2);
 
+-- 4. Correct negative stock before enforcing non-negative constraint (Idempotent)
+DO $$
+DECLARE
+  r RECORD;
+  v_batch_id UUID;
+BEGIN
+  FOR r IN
+    SELECT id, user_id, name, current_qty
+    FROM items
+    WHERE current_qty < 0
+  LOOP
+    v_batch_id := gen_random_uuid();
+
+    -- Record in stock_activity audit log
+    INSERT INTO stock_activity (
+      user_id,
+      item_id,
+      action,
+      reason,
+      before_qty,
+      after_qty,
+      delta,
+      note,
+      batch_id
+    ) VALUES (
+      r.user_id,
+      r.id,
+      'adjustment',
+      'Counted',
+      r.current_qty,
+      0,
+      -r.current_qty,
+      'Corrected from negative stock',
+      v_batch_id
+    );
+
+    -- Record in entries ledger
+    INSERT INTO entries (
+      user_id,
+      type,
+      item_id,
+      quantity,
+      unit_amount_minor,
+      total_minor,
+      payment_type,
+      occurred_at,
+      source,
+      note,
+      reason,
+      before_qty,
+      after_qty,
+      batch_id,
+      line_no
+    ) VALUES (
+      r.user_id,
+      'adjustment',
+      r.id,
+      ABS(r.current_qty),
+      0,
+      0,
+      'cash',
+      NOW(),
+      'tap',
+      'Corrected from negative stock',
+      'Counted',
+      r.current_qty,
+      0,
+      v_batch_id,
+      0
+    );
+
+    -- Set item current_qty to 0
+    UPDATE items
+    SET current_qty = 0,
+        updated_at = NOW()
+    WHERE id = r.id;
+
+    RAISE NOTICE 'Item % (ID: %) corrected from negative stock (%) to 0', r.name, r.id, r.current_qty;
+  END LOOP;
+END $$;
+
+-- 5. Enforce non-negative stock constraint
 ALTER TABLE items DROP CONSTRAINT IF EXISTS items_current_qty_non_negative;
 ALTER TABLE items ADD CONSTRAINT items_current_qty_non_negative CHECK (current_qty >= 0);
 
--- 3. Dedicated Purchases table
+-- 6. Dedicated Purchases table
 CREATE TABLE IF NOT EXISTS purchases (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -50,32 +158,6 @@ CREATE POLICY "Users own purchases"
   WITH CHECK (auth.uid() = user_id);
 
 CREATE INDEX IF NOT EXISTS idx_purchases_user_item ON purchases(user_id, item_id, created_at DESC);
-
--- 4. Dedicated Stock Activity Audit Log table
-CREATE TABLE IF NOT EXISTS stock_activity (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-  item_id UUID NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-  action TEXT NOT NULL CHECK (action IN ('adjustment', 'restock', 'sale', 'void')),
-  reason TEXT,
-  before_qty NUMERIC(12,2) NOT NULL,
-  after_qty NUMERIC(12,2) NOT NULL,
-  delta NUMERIC(12,2) NOT NULL,
-  note TEXT,
-  batch_id UUID,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-ALTER TABLE stock_activity ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Users own stock activity" ON stock_activity;
-CREATE POLICY "Users own stock activity"
-  ON stock_activity FOR ALL
-  TO authenticated
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
-
-CREATE INDEX IF NOT EXISTS idx_stock_activity_user_item ON stock_activity(user_id, item_id, created_at DESC);
 
 -- 5. Update commit_entries RPC with row locks (FOR UPDATE), strict INSUFFICIENT_STOCK guard, and activity logging
 CREATE OR REPLACE FUNCTION commit_entries(p_batch_id UUID, p_entries JSONB)
