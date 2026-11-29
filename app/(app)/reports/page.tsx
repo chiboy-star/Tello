@@ -201,7 +201,7 @@ ${report.narrative}`;
 
       {isLoading && !report ? (
         <ReportsSkeleton />
-      ) : reportError ? (
+      ) : reportError && !report ? (
         <SectionRetryCard
           title="Could not load reports"
           message="Failed to load your business report facts. Check your connection and try again."
@@ -209,6 +209,26 @@ ${report.narrative}`;
         />
       ) : report && (
         <div className="space-y-6">
+          {/* Stale cache notice with compact retry when refetch fails */}
+          {reportError && (
+            <div
+              data-testid="reports-stale-banner"
+              className="flex items-center justify-between rounded-[var(--r-md)] border border-[var(--warning)]/40 bg-[var(--surface-2)] px-4 py-2 text-xs text-[var(--text)]"
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-[var(--warning)] shrink-0" />
+                <span>Couldn&apos;t refresh report. Showing cached data.</span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => refetch()}
+                className="h-7 px-2 text-xs font-semibold text-[var(--brand)] hover:underline"
+              >
+                Retry
+              </Button>
+            </div>
+          )}
           {/* Data Quality Notice */}
           {facts?.dataQuality === 'thin' && (
             <div className="flex items-center gap-2.5 rounded-[var(--r-md)] border border-[var(--warning)]/30 bg-[var(--surface)] p-4 text-xs font-medium text-[var(--text)]">
