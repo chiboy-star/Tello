@@ -99,7 +99,6 @@ export async function flushOfflineQueue(): Promise<{ flushed: number; failed: nu
     let failed = 0;
 
     for (const item of queue) {
-      let committed = false;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const res = await fetch('/api/entries/commit', {
@@ -113,7 +112,6 @@ export async function flushOfflineQueue(): Promise<{ flushed: number; failed: nu
 
           if (res.ok) {
             flushed += 1;
-            committed = true;
             break;
           } else {
             let errData: any = null;
@@ -144,7 +142,6 @@ export async function flushOfflineQueue(): Promise<{ flushed: number; failed: nu
                 window.dispatchEvent(new Event('tallo-needs-attention-updated'));
               }
               failed += 1;
-              committed = true; // Handled via needs-attention
               break;
             } else {
               // Non-stock error from server (e.g. 500)
