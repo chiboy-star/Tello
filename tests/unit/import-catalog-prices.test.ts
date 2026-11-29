@@ -5,10 +5,14 @@ import { importPricesFromCsv } from '../../scripts/import-catalog-prices';
 
 describe('Catalog Prices CSV Importer (Round 7c)', () => {
   const tempCsvPath = path.join(process.cwd(), 'docs', 'price-evidence', 'temp-test.csv');
+  const tempSqlPath = path.join(process.cwd(), 'docs', 'price-evidence', 'temp-test.sql');
 
   afterEach(() => {
     if (fs.existsSync(tempCsvPath)) {
       fs.unlinkSync(tempCsvPath);
+    }
+    if (fs.existsSync(tempSqlPath)) {
+      fs.unlinkSync(tempSqlPath);
     }
   });
 
@@ -21,7 +25,7 @@ everyday,Test Item 2,bottle,400,https://example.com/item2,"Second quote",2026-11
 `;
     fs.writeFileSync(tempCsvPath, csvContent, 'utf8');
 
-    const result = importPricesFromCsv(tempCsvPath);
+    const result = importPricesFromCsv(tempCsvPath, { outputPath: tempSqlPath });
 
     // Should have accepted 2 valid items (Test Item 1 and Test Item 2)
     expect(result.importedCount).toBe(2);

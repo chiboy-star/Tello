@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { CATALOG_ITEMS } from '../lib/catalog/catalog.data';
 
 /**
- * Tallo Catalog Price Importer (Round 7c)
+ * Tallo Catalog Price Importer (Round 7c / 7f)
  * 
  * Accepts a CSV with columns:
  * category, name, unit, price_ngn, source_url, source_text, accessed, tier
@@ -12,13 +13,14 @@ import path from 'node:path';
  * - tier must be one of: 'high' | 'medium' | 'low'
  * - price_ngn must be a positive number
  * - name, category, unit must be non-empty strings
+ * - name must match an existing catalog item in catalog_items when catalog validation is enabled
  * 
  * Generates:
- * 1. Idempotent SQL: `supabase/migrations/import_catalog_prices.sql`
+ * 1. Idempotent SQL: `supabase/migrations/20261123000001_import_catalog_prices.sql`
  * 2. Evidence Markdown files: `docs/price-evidence/<kebab-name>.md`
  */
 
-interface CsvRow {
+export interface CsvRow {
   category: string;
   name: string;
   unit: string;
@@ -30,10 +32,10 @@ interface CsvRow {
   lineNum: number;
 }
 
-function parseCsv(content: string): { rows: CsvRow[]; errors: string[] } {
+function parseCsv(content: string): { rows: CsvRow[]; errors: string[]; rawRowCount: number } {
   const lines = content.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (lines.length < 2) {
-    return { rows: [], errors: ['CSV must have a header row and at least one data row'] };
+    return { rows: [], errors: ['CSV must have a header row and at least one data row'], rawRowCount: 0 };
   }
 
   const header = lines[0].split(',').map((h) => h.trim().toLowerCase());
@@ -41,12 +43,13 @@ function parseCsv(content: string): { rows: CsvRow[]; errors: string[] } {
 
   const missingHeaders = expectedHeaders.filter((h) => !header.includes(h));
   if (missingHeaders.length > 0) {
-    return { rows: [], errors: [`Missing required header(s): ${missingHeaders.join(', ')}`] };
+    return { rows: [], errors: [`Missing required header(s): ${missingHeaders.join(', ')}`], rawRowCount: 0 };
   }
 
   const colIdx = (name: string) => header.indexOf(name);
   const rows: CsvRow[] = [];
   const errors: string[] = [];
+  const rawRowCount = lines.length - 1;
 
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
@@ -120,7 +123,7 @@ function parseCsv(content: string): { rows: CsvRow[]; errors: string[] } {
     });
   }
 
-  return { rows, errors };
+  return { rows, errors, rawRowCount };
 }
 
 function toKebabCase(str: string): string {
@@ -130,16 +133,62 @@ function toKebabCase(str: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
-export function importPricesFromCsv(csvPath: string): { importedCount: number; errors: string[] } {
+export function importPricesFromCsv(
+  csvPath: string,
+  options?: { validateCatalogMatch?: boolean; outputPath?: string }
+): {
+  rowsRead: number;
+  rowsRejected: number;
+  rowsMatched: number;
+  importedCount: number;
+  errors: string[];
+  generatedSql: string;
+} {
   if (!fs.existsSync(csvPath)) {
-    return { importedCount: 0, errors: [`File not found: ${csvPath}`] };
+    return {
+      rowsRead: 0,
+      rowsRejected: 0,
+      rowsMatched: 0,
+      importedCount: 0,
+      errors: [`File not found: ${csvPath}`],
+      generatedSql: '',
+    };
   }
 
   const content = fs.readFileSync(csvPath, 'utf8');
-  const { rows, errors } = parseCsv(content);
+  const { rows, errors, rawRowCount } = parseCsv(content);
 
-  if (rows.length === 0) {
-    return { importedCount: 0, errors };
+  let validRows = rows;
+  const matchErrors: string[] = [];
+
+  if (options?.validateCatalogMatch) {
+    validRows = [];
+    for (const r of rows) {
+      const match = CATALOG_ITEMS.find(
+        (ci) => ci.name.toLowerCase() === r.name.toLowerCase()
+      );
+      if (!match) {
+        matchErrors.push(
+          `Row rejected for "${r.name}" - does not match any existing catalog item in catalog_items (category: ${r.category}, unit: ${r.unit})`
+        );
+      } else {
+        validRows.push(r);
+      }
+    }
+  }
+
+  const totalErrors = [...errors, ...matchErrors];
+  const rowsRejected = rawRowCount - validRows.length;
+
+  if (validRows.length === 0) {
+    return {
+      rowsRead: rawRowCount,
+      rowsRejected,
+      rowsMatched: 0,
+      importedCount: 0,
+      errors: totalErrors,
+      generatedSql: '',
+    };
   }
 
   const evidenceDir = path.join(process.cwd(), 'docs', 'price-evidence');
@@ -153,7 +202,7 @@ export function importPricesFromCsv(csvPath: string): { importedCount: number; e
     '',
   ];
 
-  for (const row of rows) {
+  for (const row of validRows) {
     const minorUnits = Math.round(row.price_ngn * 100);
     const kebab = toKebabCase(row.name);
 
@@ -191,21 +240,37 @@ WHERE lower(name) = lower('${row.name.replace(/'/g, "''")}');
     fs.writeFileSync(evidenceFilePath, evidenceContent, 'utf8');
   }
 
+  const finalSql = sqlStatements.join('\n\n');
   const sqlOutputDir = path.join(process.cwd(), 'supabase', 'migrations');
-  const sqlOutputPath = path.join(sqlOutputDir, '20261123000001_import_catalog_prices.sql');
-  fs.writeFileSync(sqlOutputPath, sqlStatements.join('\n\n'), 'utf8');
+  const sqlOutputPath = options?.outputPath || path.join(sqlOutputDir, '20261123000001_import_catalog_prices.sql');
+  fs.writeFileSync(sqlOutputPath, finalSql, 'utf8');
 
-  return { importedCount: rows.length, errors };
+  return {
+    rowsRead: rawRowCount,
+    rowsRejected,
+    rowsMatched: validRows.length,
+    importedCount: validRows.length,
+    errors: totalErrors,
+    generatedSql: finalSql,
+  };
 }
 
 // CLI execution if run directly
 if (process.argv[1] && process.argv[1].includes('import-catalog-prices')) {
   const targetFile = process.argv[2] || path.join(process.cwd(), 'docs', 'price-evidence', 'catalog-prices.example.csv');
   console.log(`Processing price CSV: ${targetFile}`);
-  const result = importPricesFromCsv(targetFile);
-  console.log(`Import completed: ${result.importedCount} valid rows processed.`);
+  const result = importPricesFromCsv(targetFile, { validateCatalogMatch: true });
+  console.log(`Rows read: ${result.rowsRead}`);
+  console.log(`Rows rejected: ${result.rowsRejected}`);
+  console.log(`Rows that matched an existing catalog item: ${result.rowsMatched}`);
   if (result.errors.length > 0) {
-    console.warn(`Validation warnings/errors (${result.errors.length}):`);
-    result.errors.forEach((err) => console.warn(`  - ${err}`));
+    console.error(`Validation errors/rejections (${result.errors.length}):`);
+    result.errors.forEach((err) => console.error(`  - ${err}`));
+  }
+  if (result.rowsMatched === 0) {
+    console.error(`\nFATAL: 0 rows matched an existing catalog item in catalog_items! Aborting with non-zero exit code.`);
+    process.exit(1);
+  } else {
+    console.log(`\nGenerated SQL:\n${result.generatedSql}`);
   }
 }
