@@ -12,6 +12,7 @@ export interface ParseInput {
 
 export interface ParsedBatch {
   transcript: string | null;
+  receiptTotalAmount?: number | null;
   entries: ParsedEntry[];
   warnings: string[];
 }

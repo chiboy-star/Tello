@@ -1229,102 +1229,142 @@ export default function SellPage() {
             <DrawerDescription className="text-xs text-[var(--text-muted)]">
               Verify detected items and prices before logging.
             </DrawerDescription>
+            {parseResponse?.warnings && parseResponse.warnings.length > 0 && (
+              <div className="mt-2 rounded border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-200 space-y-1 text-left">
+                {parseResponse.warnings.map((w: string, i: number) => (
+                  <div key={i} className="flex items-start gap-1.5 font-medium">
+                    <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <span>{w}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </DrawerHeader>
 
           <div className="p-4 overflow-y-auto space-y-3 max-h-[50vh]">
-            {confirmRows.map((row, idx) => (
-              <div key={idx} className="rounded border border-[var(--border)] p-3 bg-[var(--surface-2)]/30 space-y-2">
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                  <div>
-                    <label className="text-[11px] font-semibold text-[var(--text-muted)]">Item</label>
-                    <div className="mt-1">
-                      <Combobox
-                        value={row.matchedItemId || ''}
-                        onChange={(val) => {
+            {confirmRows.map((row, idx) => {
+              const lineTotal = (row.totalAmount != null && Number.isFinite(row.totalAmount))
+                ? row.totalAmount
+                : (row.quantity || 1) * (row.unitAmount || 0);
+              const matchedItem = items.find((i: any) => i.id === row.matchedItemId);
+              const displayName = matchedItem?.name || row.itemText || 'Item';
+              const unitPrice = (row.unitAmount != null && Number.isFinite(row.unitAmount))
+                ? row.unitAmount
+                : (row.quantity ? Math.round(lineTotal / row.quantity) : 0);
+
+              return (
+                <div key={idx} className="rounded border border-[var(--border)] p-3 bg-[var(--surface-2)]/30 space-y-2">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border)]">
+                    <span className="text-xs font-semibold text-[var(--text)]">
+                      {row.quantity || 1} × {displayName}, ₦{unitPrice.toLocaleString('en-NG')} each, ₦{lineTotal.toLocaleString('en-NG')}
+                    </span>
+                    <span className="text-[11px] font-medium text-[var(--text-muted)] capitalize">
+                      {row.type || 'sale'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--text-muted)]">Item</label>
+                      <div className="mt-1">
+                        <Combobox
+                          value={row.matchedItemId || ''}
+                          onChange={(val) => {
+                            const next = [...confirmRows];
+                            next[idx].matchedItemId = val || null;
+                            const selItem = items.find((it: any) => it.id === val);
+                            if (selItem && (!next[idx].unitAmount || next[idx].unitAmount === 0)) {
+                              const selUnitPrice = (selItem.sell_price_minor || 0) / 100;
+                              next[idx].unitAmount = selUnitPrice;
+                              next[idx].totalAmount = (next[idx].quantity || 1) * selUnitPrice;
+                            }
+                            setConfirmRows(next);
+                          }}
+                          placeholder={row.itemText || 'Select matched item'}
+                          options={items.map((i: any) => ({
+                            value: i.id,
+                            label: i.name,
+                            description: formatMoney(i.sell_price_minor),
+                          }))}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--text-muted)]">Quantity</label>
+                      <Input
+                        type="number"
+                        value={row.quantity || 1}
+                        onChange={(e) => {
                           const next = [...confirmRows];
-                          next[idx].matchedItemId = val || null;
+                          const qty = parseFloat(e.target.value) || 1;
+                          next[idx].quantity = qty;
+                          next[idx].totalAmount = qty * (next[idx].unitAmount || 0);
                           setConfirmRows(next);
                         }}
-                        placeholder={row.itemText || 'Select matched item'}
-                        options={items.map((i: any) => ({
-                          value: i.id,
-                          label: i.name,
-                          description: formatMoney(i.sell_price_minor),
-                        }))}
+                        className="mt-1 h-9 text-xs tabular-nums"
                       />
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="text-[11px] font-semibold text-[var(--text-muted)]">Quantity</label>
-                    <Input
-                      type="number"
-                      value={row.quantity || 1}
-                      onChange={(e) => {
-                        const next = [...confirmRows];
-                        next[idx].quantity = parseFloat(e.target.value) || 1;
-                        setConfirmRows(next);
-                      }}
-                      className="mt-1 h-9 text-xs tabular-nums"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-[var(--text-muted)]">Unit Price (₦)</label>
-                    <Input
-                      type="number"
-                      value={row.unitAmount || 0}
-                      onChange={(e) => {
-                        const next = [...confirmRows];
-                        next[idx].unitAmount = parseFloat(e.target.value) || 0;
-                        setConfirmRows(next);
-                      }}
-                      className="mt-1 h-9 text-xs tabular-nums"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-[var(--text-muted)]">Payment</label>
-                    <div className="mt-1">
-                      <Select
-                        value={row.paymentType || 'cash'}
-                        onValueChange={(val) => {
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--text-muted)]">Unit Price (₦)</label>
+                      <Input
+                        type="number"
+                        value={row.unitAmount || 0}
+                        onChange={(e) => {
                           const next = [...confirmRows];
-                          next[idx].paymentType = val;
+                          const unit = parseFloat(e.target.value) || 0;
+                          next[idx].unitAmount = unit;
+                          next[idx].totalAmount = (next[idx].quantity || 1) * unit;
                           setConfirmRows(next);
                         }}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Payment" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="cash">Cash</SelectItem>
-                          <SelectItem value="transfer">Bank Transfer</SelectItem>
-                          <SelectItem value="credit">Credit</SelectItem>
-                        </SelectContent>
-                      </Select>
+                        className="mt-1 h-9 text-xs tabular-nums"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-[var(--text-muted)]">Payment</label>
+                      <div className="mt-1">
+                        <Select
+                          value={row.paymentType || 'cash'}
+                          onValueChange={(val) => {
+                            const next = [...confirmRows];
+                            next[idx].paymentType = val;
+                            setConfirmRows(next);
+                          }}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Payment" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="cash">Cash</SelectItem>
+                            <SelectItem value="transfer">Bank Transfer</SelectItem>
+                            <SelectItem value="credit">Credit</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {row.paymentType === 'credit' && (
-                  <div className="mt-2">
-                    <label className="text-[11px] font-semibold text-[var(--text-muted)]">Customer Name</label>
-                    <Input
-                      type="text"
-                      value={row.customerName || ''}
-                      onChange={(e) => {
-                        const next = [...confirmRows];
-                        next[idx].customerName = e.target.value;
-                        setConfirmRows(next);
-                      }}
-                      placeholder="Customer name"
-                      className="mt-1 h-9 text-xs"
-                    />
-                  </div>
-                )}
-              </div>
-            ))}
+                  {row.paymentType === 'credit' && (
+                    <div className="mt-2">
+                      <label className="text-[11px] font-semibold text-[var(--text-muted)]">Customer Name</label>
+                      <Input
+                        type="text"
+                        value={row.customerName || ''}
+                        onChange={(e) => {
+                          const next = [...confirmRows];
+                          next[idx].customerName = e.target.value;
+                          setConfirmRows(next);
+                        }}
+                        placeholder="Customer name"
+                        className="mt-1 h-9 text-xs"
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           <DrawerFooter className="border-t border-[var(--border)] pt-3 flex flex-row gap-2">

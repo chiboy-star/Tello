@@ -120,22 +120,39 @@ export class GeminiProvider implements AiProvider {
       throw new Error('AI produced invalid JSON output');
     }
 
-    const entries: ParsedEntry[] = (parsed.entries || []).map((e: any) => ({
-      type: e.type || 'sale',
-      itemText: e.itemText || null,
-      quantity: typeof e.quantity === 'number' ? e.quantity : null,
-      unitAmount: typeof e.unitAmount === 'number' ? e.unitAmount : null,
-      totalAmount: typeof e.totalAmount === 'number' ? e.totalAmount : null,
-      paymentType: e.paymentType || 'cash',
-      customerName: e.customerName || null,
-      note: e.note || null,
-      confidence: typeof e.confidence === 'number' ? e.confidence : 0.9,
-    }));
+    const receiptTotalAmount = typeof parsed.receiptTotalAmount === 'number' ? parsed.receiptTotalAmount : null;
+
+    const entries: ParsedEntry[] = (parsed.entries || []).map((e: any) => {
+      const qty = typeof e.quantity === 'number' ? e.quantity : null;
+      let unit = typeof e.unitAmount === 'number' ? e.unitAmount : null;
+      let total = typeof e.totalAmount === 'number' ? e.totalAmount : null;
+
+      if (qty && qty > 0) {
+        if (unit != null && total == null) {
+          total = qty * unit;
+        } else if (total != null && unit == null) {
+          unit = Math.round((total / qty) * 100) / 100;
+        }
+      }
+
+      return {
+        type: e.type || 'sale',
+        itemText: e.itemText || null,
+        quantity: qty,
+        unitAmount: unit,
+        totalAmount: total,
+        paymentType: e.paymentType || 'cash',
+        customerName: e.customerName || null,
+        note: e.note || null,
+        confidence: typeof e.confidence === 'number' ? e.confidence : 0.9,
+      };
+    });
 
     return {
       transcript: parsed.transcript || null,
+      receiptTotalAmount,
       entries,
-      warnings: parsed.warnings || [],
+      warnings: Array.isArray(parsed.warnings) ? parsed.warnings : [],
     };
   }
 

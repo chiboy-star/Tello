@@ -15,6 +15,7 @@ export const ParsedEntrySchema = z.object({
 export const ParseResponseSchema = z.object({
   inputKind: z.enum(['text', 'voice', 'image']),
   transcript: z.string().nullable().optional(),
+  receiptTotalAmount: z.number().nullable().optional(),
   entries: z.array(
     ParsedEntrySchema.extend({
       matchedItemId: z.string().nullable().optional(),

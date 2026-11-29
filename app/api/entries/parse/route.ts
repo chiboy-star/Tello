@@ -3,6 +3,7 @@ import { withAuth } from '@/lib/api/withAuth';
 import { apiError } from '@/lib/api/errors';
 import { getAiProvider } from '@/lib/ai';
 import { matchItemName, MatchableItem } from '@/lib/domain/matching';
+import { validateReceiptTotals } from '@/lib/ai/receipt-validation';
 
 export const maxDuration = 60; // Max duration permitted on hobby tier
 
@@ -98,14 +99,24 @@ export const POST = withAuth(async (req: NextRequest, { user, supabase }) => {
       matchedItemId: match.matchedItemId,
       matchScore: match.score,
       suggestions: match.suggestions,
+      // Confidence reflects actual matching score if matched, or 0 if unknown item
+      confidence: match.matchedItemId ? (match.score ?? 1.0) : 0.0,
     };
   });
+
+  // 6. Server-side receipt total consistency check
+  const warnings = [...(parsedBatch.warnings || [])];
+  const mismatchWarning = validateReceiptTotals(parsedBatch.entries, parsedBatch.receiptTotalAmount);
+  if (mismatchWarning && !warnings.includes(mismatchWarning)) {
+    warnings.unshift(mismatchWarning);
+  }
 
   return NextResponse.json({
     inputKind,
     transcript: parsedBatch.transcript,
+    receiptTotalAmount: parsedBatch.receiptTotalAmount ?? null,
     entries: entriesWithMatching,
-    warnings: parsedBatch.warnings,
+    warnings,
     ai: {
       usedToday: usage ? usage.used : 1,
       limit: dailyLimit,
