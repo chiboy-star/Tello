@@ -109,9 +109,10 @@ test.describe('Part 4: Comprehensive Error Layer & Resilience', () => {
 
     // Restore online
     await page.context().setOffline(false);
+    await page.waitForTimeout(200);
     await page.evaluate(() => {
       window.dispatchEvent(new Event('online'));
-    });
+    }).catch(() => {});
   });
 
   test('Test 4: Non-existent route renders custom 404 page with Home link', async ({ page }) => {

@@ -13,10 +13,34 @@ export const TEST_USER: TestUser = {
   name: 'E2E Tester',
 };
 
+let hasRestocked = false;
+async function ensureStock() {
+  if (hasRestocked) return;
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (supabaseUrl && serviceKey) {
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabase = createClient(supabaseUrl, serviceKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      await supabase
+        .from('items')
+        .update({ current_qty: 100 })
+        .eq('user_id', '572f37a7-2eb6-4852-8ec5-b8e8bfdcc8b3')
+        .lt('current_qty', 20);
+      hasRestocked = true;
+    }
+  } catch {
+    // Non-blocking
+  }
+}
+
 /**
  * Logs in the dedicated confirmed test user through the UI and lands on /home.
  */
 export async function setupTestUserSession(page: Page): Promise<TestUser> {
+  await ensureStock();
   const email = TEST_USER.email;
   const password = 'password123';
 

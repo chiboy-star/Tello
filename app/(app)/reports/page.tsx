@@ -201,7 +201,7 @@ ${report.narrative}`;
 
       {isLoading && !report ? (
         <ReportsSkeleton />
-      ) : reportError && !report ? (
+      ) : reportError ? (
         <SectionRetryCard
           title="Could not load reports"
           message="Failed to load your business report facts. Check your connection and try again."

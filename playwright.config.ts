@@ -38,6 +38,7 @@ export default defineConfig({
     timeout: 120 * 1000,
     env: {
       AI_PROVIDER: "mock",
+      AI_DAILY_LIMIT_PER_USER: "10000",
     },
   },
 });

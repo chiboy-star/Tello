@@ -49,17 +49,13 @@ const serwist = new Serwist({
           url.pathname === '/settings'),
       handler: new NetworkOnly(),
     },
-    // 3. ALL /api/* requests must be NetworkOnly - NEVER cache API responses in Service Worker
-    {
-      matcher: ({ url }: { url: URL }) => url.pathname.startsWith('/api/'),
-      handler: new NetworkOnly(),
-    },
-    // Filter defaultCache so it never caches _rsc or auth/home navigations
+    // Filter defaultCache so it never caches _rsc, API calls, or auth/home navigations
     ...defaultCache.map((entry) => ({
       ...entry,
       matcher: (options: any) => {
         const { url, request } = options;
         if (url && url.searchParams && url.searchParams.has('_rsc')) return false;
+        if (url && url.pathname && url.pathname.startsWith('/api/')) return false;
         if (
           request &&
           request.mode === 'navigate' &&

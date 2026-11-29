@@ -95,6 +95,7 @@ export function useReport(period: 'week' | 'month', periodOffset: number = 0) {
       if (!res.ok) throw new Error('Failed to fetch report');
       return res.json();
     },
+    retry: false,
   });
 }
 

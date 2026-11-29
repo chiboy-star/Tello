@@ -55,9 +55,10 @@ test.describe('E2E #8 & #11: PWA Service Worker & Offline Queue', () => {
 
       // 4. Restore online connection
       await page.context().setOffline(false);
+      await page.waitForTimeout(200);
       await page.evaluate(() => {
         window.dispatchEvent(new Event('online'));
-      });
+      }).catch(() => {});
 
       // Trigger sync or wait for auto-flush
       const syncNowButton = page.locator('button:has-text("Sync Now")');
@@ -67,10 +68,19 @@ test.describe('E2E #8 & #11: PWA Service Worker & Offline Queue', () => {
       await expect(syncBanner).not.toBeVisible({ timeout: 15000 });
 
       // 5. Query /api/entries to verify exactly one new entry was saved and no duplicate batch
+      await page.waitForTimeout(500);
       const updatedEntries = await page.evaluate(async () => {
-        const res = await fetch('/api/entries');
-        const data = await res.json();
-        return data.entries || [];
+        for (let i = 0; i < 5; i++) {
+          try {
+            const res = await fetch('/api/entries');
+            if (res.ok) {
+              const data = await res.json();
+              return data.entries || [];
+            }
+          } catch {}
+          await new Promise((r) => setTimeout(r, 500));
+        }
+        return [];
       });
 
       expect(updatedEntries.length).toBe(initialCount + 1);
