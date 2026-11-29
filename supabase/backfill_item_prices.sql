@@ -1,41 +1,52 @@
 -- ==============================================================================
--- Idempotent script: backfill_item_prices.sql
+-- File: supabase/backfill_item_prices.sql
 -- 
 -- PURPOSE:
--- Resets unverified / speculative catalog prices to NULL so shop owners explicitly
--- set authentic prices, or import verified prices with URLs and evidence via:
---   pnpm exec tsx scripts/import-catalog-prices.ts <path-to-csv>
+-- Safely audits and cleans up legacy ₦100 (10,000 minor units) placeholder prices
+-- without touching authentic merchant prices.
 --
--- EXACT ROWS MODIFIED (IMPORTANT FOR EXISTING ACCOUNTS):
--- 1. Table `items` (Users' Shop Items):
---    - Target: WHERE (sell_price_source IS NULL OR sell_price_source <> 'user')
---    - Effect: Blanks `sell_price_minor` to NULL and `sell_price_source` to NULL.
---    - IMPACT: ANY item in your account that was imported from the starter catalog
---      or pre-populated without you manually editing/confirming its price will have
---      its price cleared. In the UI, these items will show "Set price".
---      Prices explicitly set/confirmed by you (where sell_price_source = 'user')
---      are NOT modified and will remain untouched.
+-- DISTINCT VALUES OF `sell_price_source` IN SCHEMA:
+-- 1. 'user': Price explicitly typed, saved, or confirmed by the merchant.
+--    NEVER touched or overwritten by backfills.
+-- 2. 'estimate': Price pre-populated from catalog reference benchmarks,
+--    flagged for review in UI ("Review your prices" banner & "est." badge).
+-- 3. NULL: Legacy item created before the sell_price_source column was added.
+--    May be a price typed by the owner before column existed, so NEVER blindly blanked.
 --
--- 2. Table `catalog_items` (System Reference Catalog):
---    - Target: WHERE (ref_price_source IS NULL OR ref_price_source <> 'sourced_audit')
---    - Effect: Resets `ref_price_minor = NULL`, `ref_price_confidence = 'low'`,
---      and `ref_price_source = NULL`.
---    - IMPACT: Clears all speculative seed reference prices until authentic audited
---      prices are imported.
---
--- SAFETY & REPEATABILITY:
--- - Idempotent: Running this script multiple times produces the exact same state.
+-- EXECUTION MODE:
+-- Part 1 (DRY RUN) executes by default.
+-- Part 2 (APPLY UPDATE) is commented out and must be run intentionally.
 -- ==============================================================================
 
--- Reset all non-user prices to NULL so items cleanly display "Set price" in the UI
-UPDATE items
+-- ------------------------------------------------------------------------------
+-- PART 1: DRY RUN (DEFAULT - READ ONLY)
+-- Shows all candidate items that currently have the flat ₦100 (10,000 kobo)
+-- placeholder price and are NOT marked as verified user prices.
+-- ------------------------------------------------------------------------------
+SELECT
+  p.id AS user_id,
+  p.shop_name,
+  i.id AS item_id,
+  i.name AS item_name,
+  (i.sell_price_minor / 100.0) AS current_price_ngn,
+  i.sell_price_source,
+  i.created_at
+FROM public.items i
+JOIN public.profiles p ON p.id = i.user_id
+WHERE i.sell_price_minor = 10000
+  AND (i.sell_price_source = 'estimate' OR i.sell_price_source IS NULL)
+ORDER BY p.shop_name, i.name;
+
+-- ------------------------------------------------------------------------------
+-- PART 2: TARGETED UPDATE (COMMENTED OUT BY DEFAULT)
+-- Run this statement in the Supabase SQL Editor ONLY after inspecting the dry-run
+-- output above. Only touches items where price is exactly ₦100 (10,000 minor)
+-- AND source is 'estimate' (or unlabelled legacy placeholder).
+-- ------------------------------------------------------------------------------
+/*
+UPDATE public.items
 SET sell_price_minor = NULL,
     sell_price_source = NULL
-WHERE (sell_price_source IS NULL OR sell_price_source <> 'user');
-
--- Clear speculative reference prices in catalog_items until authentic CSV is imported
-UPDATE catalog_items
-SET ref_price_minor = NULL,
-    ref_price_confidence = 'low',
-    ref_price_source = NULL
-WHERE ref_price_source IS NULL OR ref_price_source <> 'sourced_audit';
+WHERE sell_price_minor = 10000
+  AND (sell_price_source = 'estimate' OR sell_price_source IS NULL);
+*/
