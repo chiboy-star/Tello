@@ -100,7 +100,7 @@ test.describe('Part 5: Stock Guard and Price Tier Estimates', () => {
 
     // Navigate to /sell
     await page.goto('/sell');
-    await page.waitForSelector('text=Tap to sell', { timeout: 15000 });
+    await page.waitForSelector('h1:has-text("Record Sale")', { timeout: 15000 });
 
     // Locate the tile with "Set price" for this unpriced item
     const unpricedTile = page.locator('[data-item-tile="true"]').filter({ hasText: unpricedName });

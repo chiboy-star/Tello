@@ -26,12 +26,9 @@ test.describe('E2E #8 & #11: PWA Service Worker & Offline Queue', () => {
       await page.waitForSelector('h1:has-text("Record Sale")', { timeout: 10000 });
 
       // Count initial entries before the offline sale
-      const initialEntries = await page.evaluate(async () => {
-        const res = await fetch('/api/entries?limit=100');
-        const data = await res.json();
-        return data.entries || [];
-      });
-      const initialCount = initialEntries.length;
+      const initRes = await page.request.get('/api/entries?limit=100');
+      const initData = await initRes.json();
+      const initialCount = (initData.entries || []).length;
 
       // 1. Simulate going offline
       await page.context().setOffline(true);
@@ -53,34 +50,28 @@ test.describe('E2E #8 & #11: PWA Service Worker & Offline Queue', () => {
       const syncBanner = page.locator('text=1 waiting to sync');
       await expect(syncBanner).toBeVisible({ timeout: 5000 });
 
-      // 4. Restore online connection and wait for queue flush observable condition
+      // 4. Restore online connection and wait for observable queue flush condition
       await page.context().setOffline(false);
-      await page.evaluate(() => {
-        window.dispatchEvent(new Event('online'));
-      });
 
-      // Banner should disappear after automatic queue flush
-      await expect(syncBanner).not.toBeVisible({ timeout: 15000 });
+      // Observable condition 1: sync banner disappears once queue is flushed
+      await expect(page.locator('text=waiting to sync')).not.toBeVisible({ timeout: 20000 });
 
-      // 5. Query /api/entries to verify exactly one new entry was saved and no duplicate batch
-      await page.waitForTimeout(500);
-      const updatedEntries = await page.evaluate(async () => {
-        for (let i = 0; i < 5; i++) {
-          try {
-            const res = await fetch('/api/entries?limit=100');
-            if (res.ok) {
-              const data = await res.json();
-              return data.entries || [];
-            }
-          } catch {}
-          await new Promise((r) => setTimeout(r, 500));
+      // Observable condition 2: exactly one new entry is committed to /api/entries
+      await expect.poll(async () => {
+        try {
+          const res = await page.request.get('/api/entries?limit=100');
+          if (!res.ok()) return -1;
+          const data = await res.json();
+          return (data.entries || []).length;
+        } catch {
+          return -1;
         }
-        return [];
-      });
-
-      expect(updatedEntries.length).toBe(initialCount + 1);
+      }, { timeout: 20000, intervals: [500, 1000] }).toBe(initialCount + 1);
 
       // Verify no duplicate batch_id in entries
+      const res = await page.request.get('/api/entries?limit=100');
+      const data = await res.json();
+      const updatedEntries = data.entries || [];
       const batchIds = updatedEntries.map((e: any) => e.batch_id);
       const uniqueBatches = new Set(batchIds);
       expect(uniqueBatches.size).toBe(batchIds.length);
