@@ -36,8 +36,8 @@ test.describe('E2E #8 & #11: PWA Service Worker & Offline Queue', () => {
       // 1. Simulate going offline
       await page.context().setOffline(true);
 
-      // 2. Tap-sell an item
-      const itemCard = page.locator('div.cursor-pointer, [data-item-tile="true"]').first();
+      // 2. Tap-sell an in-stock priced item
+      const itemCard = page.locator('[data-item-tile="true"]:not(:has-text("Set price"))').first();
       await expect(itemCard).toBeVisible();
       await itemCard.click();
 
