@@ -37,75 +37,142 @@ In Supabase Dashboard > Authentication > Email Settings:
 
 ---
 
-## 3. Database Migration Order & Execution
+## 3. Database Migration Order & Accurate File Descriptions
 
-### For a Fresh Supabase Project
-Run the following SQL files in the Supabase SQL Editor in exact order:
+### Accurate Description of SQL Files
 1. `supabase/migrations/20261121000000_init_schema.sql`
-   - Creates core tables: `profiles`, `catalog_items`, `items`, `customers`, `entries`, `ai_usage`, `reports`.
-   - Enables Row Level Security (RLS) on all tables.
-   - Safe to repeat: Yes (`if not exists`).
+   - Creates the 8 core application tables: `profiles`, `catalog_items`, `items`, `customers`, `entries`, `ai_usage`, `weekly_reports`, `channel_links`.
+   - Enables Row Level Security (RLS) on all 8 tables and sets up user isolation policies.
+   - Installs trigger `on_auth_user_created` and 8 core RPC functions: `handle_new_user`, `commit_entries`, `void_entry`, `unvoid_entry`, `void_batch`, `unvoid_batch`, `adjust_stock`, `increment_ai_usage`.
 2. `supabase/migrations/20261121000001_catalog_prices.sql`
-   - Adds price columns, RPC `commit_entries`, RPC `adjust_stock`, RPC `set_item_prices`.
-   - Safe to repeat: Yes (`if not exists`).
+   - Adds benchmark reference price columns to `catalog_items` (`ref_price_minor`, `ref_price_low_minor`, `ref_price_high_minor`, `cost_price_minor`, `ref_price_source`, `ref_price_confidence`).
+   - Adds price columns to `items` (`cost_price_minor`, `ref_price_confidence`, `sell_price_source`).
+   - Installs atomic price management RPCs: `set_item_prices` and `confirm_estimated_prices`.
 3. `supabase/migrations/20261123000000_stock_rules_and_purchases.sql`
-   - Adds `stock_activity` audit view, enforces stock non-negativity rules, voiding RPCs.
-   - Safe to repeat: Yes (`create or replace`).
+   - Creates `stock_activity` audit table and `purchases` table with full RLS.
+   - Extends `entries` table (`reason`, `before_qty`, `after_qty`) and allows `'adjustment'` type.
+   - Adds `reorder_point` to `items`.
+   - Heals pre-existing negative stock in `items` to 0 and logs healing records to `stock_activity` and `entries`.
+   - Attaches `items_current_qty_non_negative` CHECK constraint to `items`.
+   - Replaces `commit_entries` and `adjust_stock` RPCs with non-negative stock enforcement and audit logging.
 4. `supabase/migrations/20261129000000_retail_units_and_pack_size.sql`
-   - Reconciles retail single units (`Chi Exotic`, `Hollandia` -> `'pack'`), adds `pack_size` & `pack_unit` wholesale metadata, adds `profiles.tour_seen_at` and `items.sell_price_source`.
-   - Safe to repeat: Yes (`add column if not exists`).
+   - Adds packaging metadata columns `pack_size` (integer) and `pack_unit` (text) to `catalog_items`.
+   - Reconciles retail single units: updates `Chi Exotic Juice 1L` and `Hollandia Yoghurt 1L` to `unit = 'pack'`, `pack_size = 10`, `pack_unit = 'carton'`, and updates wholesale pack metadata for drinks, noodles, and dairy.
+   - Inserts 8 missing baseline everyday staples (`Eggs`, `Yam`, `Plantain`, `Onions`, `Tomatoes`, `Fresh Pepper`, `Biro (Ballpoint Pen)`, `Recharge Card`) into `catalog_items` if absent.
+   - Adds `tour_seen_at` (timestamptz) and `default_profit_margin_percent` (integer default 20) to `profiles`.
+   - Adds `sell_price_source` check constraint to `items`.
 5. `supabase/seed.sql`
-   - Populates starter catalog of 75 items across all 5 categories.
-   - Safe to repeat: Yes (idempotent ON CONFLICT / truncate on fresh setup).
+   - Truncates `catalog_items` and populates 83 standard consumer retail catalog items across 5 categories (`everyday`, `food`, `drinks`, `household`, `personal_care`) with packaging metadata, single retail units, and aliases.
 
-### For an Existing Supabase Project (Upgrading to Round 8)
-Run only the new idempotent migration:
-1. `supabase/migrations/20261129000000_retail_units_and_pack_size.sql`
-   - Adds `pack_size` and `pack_unit` to `catalog_items`.
-   - Updates retail units for Chi Exotic and Hollandia to single `pack`.
-   - Adds `tour_seen_at` to `profiles`.
-   - Adds `sell_price_source` constraint to `items`.
-   - Safe to repeat: Yes (running multiple times produces identical results). Leaves all existing user items untouched.
+### Execution Order for a FRESH Supabase Project
+Run the files in the Supabase SQL Editor in exact sequence:
+1. `supabase/migrations/20261121000000_init_schema.sql`
+2. `supabase/migrations/20261121000001_catalog_prices.sql`
+3. `supabase/migrations/20261123000000_stock_rules_and_purchases.sql`
+4. `supabase/migrations/20261129000000_retail_units_and_pack_size.sql`
+5. `supabase/seed.sql`
+
+### Execution Order for an EXISTING Supabase Project
+If the existing database has already run `init_schema` and `catalog_prices`, execute:
+1. `supabase/migrations/20261123000000_stock_rules_and_purchases.sql`
+   - Creates `stock_activity` and `purchases` tables.
+   - Automatically heals any existing negative stock items up to 0 with full audit logging.
+   - Applies the `items_current_qty_non_negative` check constraint.
+2. `supabase/migrations/20261129000000_retail_units_and_pack_size.sql`
+   - Adds `pack_size`, `pack_unit` to `catalog_items`.
+   - Inserts missing staples (`Eggs`, `Yam`, `Plantain`, `Onions`, `Tomatoes`, `Fresh Pepper`, `Biro (Ballpoint Pen)`, `Recharge Card`).
+   - Adds `tour_seen_at` and `default_profit_margin_percent` to `profiles`.
+   - Adds `sell_price_source` check constraint to `items`.
 
 ---
 
-## 4. How to Confirm the CHECK Constraint is in Place
-In Supabase SQL Editor, run:
+## 4. Verification Queries for Existing Database Upgrade
+
+Run these queries in Supabase SQL Editor after applying the upgrade migrations:
+
+### Query 1: Verify `stock_activity` audit table exists with all columns
 ```sql
-SELECT
-  conname AS constraint_name,
-  pg_get_constraintdef(c.oid) AS constraint_definition
-FROM pg_constraint c
-JOIN pg_namespace n ON n.oid = c.connamespace
-WHERE conrelid = 'items'::regclass
-  AND conname LIKE '%sell_price_source%';
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_name = 'stock_activity'
+ORDER BY ordinal_position;
 ```
-**Expected Output**:
+**Expected Output:**
 ```
-constraint_name                 | constraint_definition
---------------------------------+-------------------------------------------------------------
-items_sell_price_source_check   | CHECK (sell_price_source = ANY (ARRAY['estimate'::text, 'user'::text]))
+column_name | data_type
+------------+-----------------------------
+id          | uuid
+user_id     | uuid
+item_id     | uuid
+entry_id    | uuid
+action      | text
+reason      | text
+before_qty  | numeric
+after_qty   | numeric
+delta       | numeric
+note        | text
+created_at  | timestamp with time zone
 ```
 
----
-
-## 5. Rollback Note
-If `20261129000000_retail_units_and_pack_size.sql` needs to be rolled back:
+### Query 2: Verify non-negative stock constraint exists
 ```sql
--- Rollback migration
-alter table catalog_items drop column if exists pack_size;
-alter table catalog_items drop column if exists pack_unit;
-alter table profiles drop column if exists tour_seen_at;
-alter table items drop constraint if exists items_sell_price_source_check;
-alter table items drop column if exists sell_price_source;
--- Note: catalog item units remain valid single retail units
+SELECT conname, pg_get_constraintdef(oid)
+FROM pg_constraint
+WHERE conname = 'items_current_qty_non_negative';
+```
+**Expected Output:**
+```
+conname                        | pg_get_constraintdef
+-------------------------------+--------------------------------------
+items_current_qty_non_negative | CHECK ((current_qty >= (0)::numeric))
+```
+
+### Query 3: Verify single retail units & wholesale packaging
+```sql
+SELECT name, unit, pack_size, pack_unit
+FROM catalog_items
+WHERE name IN ('Chi Exotic Juice 1L', 'Hollandia Yoghurt 1L', 'Eggs')
+ORDER BY name;
+```
+**Expected Output:**
+```
+name                   | unit  | pack_size | pack_unit
+-----------------------+-------+-----------+-----------
+Chi Exotic Juice 1L    | pack  |        10 | carton
+Eggs                   | piece |        30 | crate
+Hollandia Yoghurt 1L   | pack  |        10 | carton
 ```
 
 ---
 
-## 6. Client Bundle Secret Verification Proof
-Static bundle security verification command:
-```bash
-grep -rnw ".next/static" -e "SUPABASE_SERVICE_ROLE_KEY" -e "AIzaSy"
-```
-**Result**: 0 matches found. No private keys or service tokens exist in client JavaScript bundles.
+## 5. Supabase Project Architecture & Separation Guide
+
+### Current Project Status
+- Current Supabase project ID in `.env.local`: `gksaxxvxzzpgamnwsczl`
+- Live Account Audit (as of Round 8c):
+  - **Total accounts**: 380
+  - **Automated test accounts**: 376 (356 with `@example.com`, 15 with `@tallo.app`, 5 with `test.tallo`)
+  - **Human / Non-test accounts**: 4 (3 with `@gmail.com`, 1 with `@pau.edu.ng`)
+  - **Verified human shop**: Owner `Madueke Chinemerem`, Shop `Random`, containing item `Coaster Biscuit` at `-2` current_qty.
+
+### Clarification Question
+> **Is `gksaxxvxzzpgamnwsczl` the project your Vercel deployment uses?**
+
+### How to Split Production and E2E Testing into Two Projects
+To prevent automated E2E tests from polluting production data or running on the same database as real human shops, configure two separate free-tier Supabase projects:
+
+1. **Production Project** (`gksaxxvxzzpgamnwsczl`):
+   - Reserved strictly for Vercel production deployment and real shop owners.
+   - Configure in Vercel Dashboard > Project Settings > Environment Variables:
+     - `NEXT_PUBLIC_SUPABASE_URL=https://gksaxxvxzzpgamnwsczl.supabase.co`
+     - `NEXT_PUBLIC_SUPABASE_ANON_KEY=<prod-anon-key>`
+     - `SUPABASE_SERVICE_ROLE_KEY=<prod-service-role-key>`
+
+2. **Dedicated E2E Testing Project** (e.g. `tallo-e2e-test`):
+   - Create a second free Supabase project in the Supabase Dashboard.
+   - Run the 5 fresh-project migration files in section 3 above.
+   - Configure only in local developer environment `.env.local` or `.env.test`:
+     - `NEXT_PUBLIC_SUPABASE_URL=https://<test-project-ref>.supabase.co`
+     - `NEXT_PUBLIC_SUPABASE_ANON_KEY=<test-anon-key>`
+     - `SUPABASE_SERVICE_ROLE_KEY=<test-service-role-key>`
+   - Automated tests run safely against this isolated database without risking human user data.
