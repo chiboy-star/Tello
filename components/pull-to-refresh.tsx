@@ -123,6 +123,14 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
   // Normalized progress (0 to 1)
   const progress = Math.min(1, pullY / 72);
 
+  // Stroke drawing calculations (0 to 72px): each stroke draws over an 18px interval
+  const strokeLength = 236;
+  const s1 = isRefreshing || isFinishing ? 1 : Math.min(1, Math.max(0, pullY / 18));
+  const s2 = isRefreshing || isFinishing ? 1 : Math.min(1, Math.max(0, (pullY - 18) / 18));
+  const s3 = isRefreshing || isFinishing ? 1 : Math.min(1, Math.max(0, (pullY - 36) / 18));
+  const s4 = isRefreshing || isFinishing ? 1 : Math.min(1, Math.max(0, (pullY - 54) / 18));
+  const showStrike = isRefreshing || isFinishing || pullY >= 72;
+
   return (
     <div
       ref={containerRef}
@@ -161,12 +169,12 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
                 </div>
               </div>
             ) : (
-              /* Tally Brand Logo Indicator */
+              /* Tallo Brand Logo Indicator */
               <svg
                 viewBox="0 0 512 512"
                 width={36}
                 height={36}
-                className={`overflow-visible ${isRefreshing ? 'animate-pulse' : ''}`}
+                className="overflow-visible"
                 fill="none"
               >
                 {/* Background Squircle */}
@@ -174,14 +182,46 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
 
                 {/* 4 Vertical Tally Marks drawn sequentially */}
                 <g stroke="#FFFFFF" strokeWidth="36" strokeLinecap="round">
-                  {progress >= 0.2 && <line x1="150" y1="138" x2="150" y2="374" />}
-                  {progress >= 0.4 && <line x1="226" y1="138" x2="226" y2="374" />}
-                  {progress >= 0.6 && <line x1="302" y1="138" x2="302" y2="374" />}
-                  {progress >= 0.8 && <line x1="378" y1="138" x2="378" y2="374" />}
+                  <line
+                    x1="150"
+                    y1="138"
+                    x2="150"
+                    y2="374"
+                    strokeDasharray={strokeLength}
+                    strokeDashoffset={strokeLength * (1 - s1)}
+                    style={{ opacity: s1 > 0 ? 1 : 0 }}
+                  />
+                  <line
+                    x1="226"
+                    y1="138"
+                    x2="226"
+                    y2="374"
+                    strokeDasharray={strokeLength}
+                    strokeDashoffset={strokeLength * (1 - s2)}
+                    style={{ opacity: s2 > 0 ? 1 : 0 }}
+                  />
+                  <line
+                    x1="302"
+                    y1="138"
+                    x2="302"
+                    y2="374"
+                    strokeDasharray={strokeLength}
+                    strokeDashoffset={strokeLength * (1 - s3)}
+                    style={{ opacity: s3 > 0 ? 1 : 0 }}
+                  />
+                  <line
+                    x1="378"
+                    y1="138"
+                    x2="378"
+                    y2="374"
+                    strokeDasharray={strokeLength}
+                    strokeDashoffset={strokeLength * (1 - s4)}
+                    style={{ opacity: s4 > 0 ? 1 : 0 }}
+                  />
                 </g>
 
-                {/* Amber Diagonal Strike (appears at threshold >= 72px / progress >= 0.95 or when refreshing) */}
-                {(progress >= 0.95 || isRefreshing || isFinishing) && (
+                {/* Amber Diagonal Strike (strikes across at threshold >= 72px or when refreshing) */}
+                {showStrike && (
                   <line
                     x1="112"
                     y1="330"
@@ -190,7 +230,7 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
                     stroke="#F5B83D"
                     strokeWidth="36"
                     strokeLinecap="round"
-                    className={isRefreshing ? 'animate-pulse' : isFinishing ? 'stroke-[42]' : ''}
+                    className={isRefreshing ? 'animate-pulse' : isFinishing ? 'stroke-[40]' : ''}
                   />
                 )}
               </svg>
