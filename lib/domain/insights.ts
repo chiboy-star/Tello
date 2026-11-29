@@ -105,7 +105,7 @@ export function computeReportFacts(params: {
     items,
     customers,
     entries,
-    today = new Date(),
+    today = params.today || params.periodEnd || new Date(),
     tz = 'Africa/Lagos',
   } = params;
 
