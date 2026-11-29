@@ -50,5 +50,8 @@ next-env.d.ts
 /scripts/test-*
 /scripts/reproduce-*
 
+# prompts & task specs
+ROUND*_PROMPT.md
+
 # ensure pnpm lockfile is tracked
 !pnpm-lock.yaml
