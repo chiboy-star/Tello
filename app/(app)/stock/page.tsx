@@ -334,17 +334,17 @@ export default function StockPage() {
             Track counts, bulk restocking, and audit activity
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <Button
             onClick={() => setPurchaseDrawerOpen(true)}
             variant="outline"
-            className="h-9 text-xs font-semibold gap-1.5 border-[var(--border)]"
+            className="min-h-[44px] h-11 text-xs font-semibold gap-1.5 border-[var(--border)] px-3.5 hit-slop"
           >
             <Boxes className="h-4 w-4 text-[var(--brand)]" /> Record Purchase
           </Button>
           <Button
             onClick={() => window.dispatchEvent(new CustomEvent('tallo-open-add-item'))}
-            className="bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] h-9 text-xs font-semibold gap-1.5 shadow-sm"
+            className="bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] min-h-[44px] h-11 text-xs font-semibold gap-1.5 shadow-sm px-4 hit-slop"
           >
             <Plus className="h-4 w-4" /> Add Item
           </Button>
@@ -443,7 +443,7 @@ export default function StockPage() {
 
             <div
               ref={statusFilterRef}
-              className="relative flex bg-[var(--surface-2)] p-1 rounded-[var(--r-md)] border border-[var(--border)] shrink-0 self-start sm:self-auto"
+              className="relative flex bg-[var(--surface-2)] p-1 rounded-[var(--r-md)] border border-[var(--border)] shrink-0 self-start sm:self-auto min-h-[44px]"
             >
               <SlidingPill
                 activeId={statusFilter}
@@ -461,7 +461,7 @@ export default function StockPage() {
                     key={f.id}
                     data-pill-id={f.id}
                     onClick={() => handleStatusFilterChange(f.id as any)}
-                    className={`relative z-10 px-3.5 py-1.5 text-xs font-semibold rounded-[var(--r-sm)] capitalize transition-colors ${
+                    className={`relative z-10 px-3.5 py-2 min-h-[44px] text-xs font-semibold rounded-[var(--r-sm)] capitalize transition-colors flex items-center justify-center hit-slop ${
                       isSelected
                         ? 'text-[var(--brand)] font-bold'
                         : 'text-[var(--text-muted)] hover:text-[var(--text)]'

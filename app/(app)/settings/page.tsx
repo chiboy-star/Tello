@@ -236,7 +236,7 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={() => setTheme('light')}
-            className={`flex flex-col items-center justify-center p-3 rounded-[var(--r-sm)] border text-xs font-medium transition-all hit-slop ${
+            className={`flex flex-col items-center justify-center p-3 min-h-[48px] rounded-[var(--r-sm)] border text-xs font-medium transition-all hit-slop ${
               theme === 'light'
                 ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)] font-bold'
                 : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-2)]'
@@ -249,7 +249,7 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={() => setTheme('dark')}
-            className={`flex flex-col items-center justify-center p-3 rounded-[var(--r-sm)] border text-xs font-medium transition-all hit-slop ${
+            className={`flex flex-col items-center justify-center p-3 min-h-[48px] rounded-[var(--r-sm)] border text-xs font-medium transition-all hit-slop ${
               theme === 'dark'
                 ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)] font-bold'
                 : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-2)]'
@@ -262,7 +262,7 @@ export default function SettingsPage() {
           <button
             type="button"
             onClick={() => setTheme('system')}
-            className={`flex flex-col items-center justify-center p-3 rounded-[var(--r-sm)] border text-xs font-medium transition-all hit-slop ${
+            className={`flex flex-col items-center justify-center p-3 min-h-[48px] rounded-[var(--r-sm)] border text-xs font-medium transition-all hit-slop ${
               theme === 'system'
                 ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)] font-bold'
                 : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-2)]'
@@ -402,14 +402,14 @@ export default function SettingsPage() {
           Sign out of this session or permanently delete your account and all associated shop data.
         </p>
         <div className="flex flex-col sm:flex-row gap-3">
-          <Button variant="outline" onClick={handleSignOut} className="gap-2 text-xs font-semibold h-9">
+          <Button variant="outline" onClick={handleSignOut} className="gap-2 text-xs font-semibold min-h-[44px] h-11 px-4 hit-slop">
             <LogOut className="h-4 w-4" /> Sign Out
           </Button>
 
           <Button
             variant="destructive"
             onClick={() => setShowDeleteModal(true)}
-            className="gap-2 text-xs font-semibold h-9"
+            className="gap-2 text-xs font-semibold min-h-[44px] h-11 px-4 hit-slop"
           >
             <Trash2 className="h-4 w-4" /> Delete Account & Data
           </Button>

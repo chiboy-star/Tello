@@ -112,7 +112,7 @@ ${report.narrative}`;
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Week / Month Toggle with SlidingPill */}
-          <div ref={reportsToggleRef} className="relative flex bg-[var(--surface-2)] p-1 rounded-[var(--r-md)] border border-[var(--border)]">
+          <div ref={reportsToggleRef} className="relative flex bg-[var(--surface-2)] p-1 rounded-[var(--r-md)] border border-[var(--border)] min-h-[44px]">
             <SlidingPill activeId={period} containerRef={reportsToggleRef} pillClassName="bg-[var(--surface)] shadow-subtle" />
             <button
               data-pill-id="week"
@@ -124,7 +124,7 @@ ${report.narrative}`;
                 setPeriod('week');
                 setPeriodOffset(0);
               }}
-              className={`relative z-10 px-3 py-1.5 text-xs font-semibold rounded-[var(--r-sm)] transition-colors hit-slop ${
+              className={`relative z-10 px-3.5 py-2 min-h-[44px] text-xs font-semibold rounded-[var(--r-sm)] transition-colors flex items-center justify-center hit-slop ${
                 period === 'week'
                   ? 'text-[var(--text)] font-bold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
@@ -142,7 +142,7 @@ ${report.narrative}`;
                 setPeriod('month');
                 setPeriodOffset(0);
               }}
-              className={`relative z-10 px-3 py-1.5 text-xs font-semibold rounded-[var(--r-sm)] transition-colors hit-slop ${
+              className={`relative z-10 px-3.5 py-2 min-h-[44px] text-xs font-semibold rounded-[var(--r-sm)] transition-colors flex items-center justify-center hit-slop ${
                 period === 'month'
                   ? 'text-[var(--text)] font-bold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
@@ -153,11 +153,11 @@ ${report.narrative}`;
           </div>
 
           {/* Period Stepper */}
-          <div className="flex items-center bg-[var(--surface-2)] p-0.5 rounded-[var(--r-md)] border border-[var(--border)]">
+          <div className="flex items-center bg-[var(--surface-2)] p-1 rounded-[var(--r-md)] border border-[var(--border)] min-h-[44px]">
             <button
               type="button"
               onClick={() => setPeriodOffset((o) => o - 1)}
-              className="h-8 w-8 flex items-center justify-center rounded-[var(--r-sm)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors hit-slop"
+              className="h-10 w-10 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[var(--r-sm)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors hit-slop"
               aria-label="Previous period"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -171,7 +171,7 @@ ${report.narrative}`;
               type="button"
               onClick={() => setPeriodOffset((o) => Math.min(0, o + 1))}
               disabled={periodOffset >= 0}
-              className="h-8 w-8 flex items-center justify-center rounded-[var(--r-sm)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors disabled:opacity-30 disabled:pointer-events-none hit-slop"
+              className="h-10 w-10 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[var(--r-sm)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-colors disabled:opacity-30 disabled:pointer-events-none hit-slop"
               aria-label="Next period"
             >
               <ChevronRight className="h-4 w-4" />

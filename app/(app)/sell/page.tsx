@@ -627,7 +627,8 @@ export default function SellPage() {
       )}
 
       {/* Mode Selector Tabs with Sliding Pill (Segmented Control) */}
-      <div ref={sellModeRef} className="relative flex rounded-md border border-[var(--border)] bg-[var(--surface-2)] p-1">
+      {/* Mode Selector - equal width, 44px min height, 8px+ gaps */}
+      <div ref={sellModeRef} className="relative flex rounded-md border border-[var(--border)] bg-[var(--surface-2)] p-1 min-h-[44px]">
         <SlidingPill activeId={mode} containerRef={sellModeRef} pillClassName="bg-[var(--surface)] shadow-subtle" />
         {[
           { id: 'tap', label: 'Tap', icon: Pointer },
@@ -643,7 +644,7 @@ export default function SellPage() {
               data-pill-id={m.id}
               onPointerDown={() => handleModeChange(m.id as any)}
               onClick={() => handleModeChange(m.id as any)}
-              className={`relative z-10 flex flex-1 items-center justify-center gap-1.5 py-2 text-xs sm:text-sm font-semibold rounded-sm transition-colors ${
+              className={`relative z-10 flex flex-1 items-center justify-center gap-1.5 py-2.5 min-h-[44px] text-xs sm:text-sm font-semibold rounded-sm transition-colors hit-slop ${
                 isSelected
                   ? 'text-[var(--brand)] font-bold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
