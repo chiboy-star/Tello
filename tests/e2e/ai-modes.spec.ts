@@ -110,4 +110,75 @@ test.describe('E2E #3, #4, #5: Type, Voice, Image AI Modes', () => {
     await saveButton.click();
     await expect(page.locator('text=Sale recorded successfully')).toBeVisible();
   });
+
+  test('Confirm screen: row with ₦7.50 price cannot be saved without confirmation', async ({ page }) => {
+    test.setTimeout(60000);
+
+    // Mock an AI parse response returning 2 bread at ₦7.50 each (total 15) with suggestedPrice 1500
+    await page.route('**/api/entries/parse', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          inputKind: 'voice',
+          transcript: 'Two bread one five',
+          receiptTotalAmount: null,
+          entries: [
+            {
+              type: 'sale',
+              itemText: 'Bread (Family Loaf)',
+              quantity: 2,
+              statedAmount: 15,
+              amountMeaning: 'unknown',
+              unitAmount: 7.5,
+              totalAmount: 15,
+              paymentType: 'cash',
+              customerName: null,
+              note: null,
+              warning: 'Check price',
+              confidence: 0.9,
+              matchedItemId: null,
+              matchScore: null,
+              suggestions: [],
+              suggestedPrice: 1500,
+            },
+          ],
+          warnings: ['Check price: unusual price detected'],
+          ai: { usedToday: 1, limit: 1000 },
+        }),
+      });
+    });
+
+    await page.goto('/sell');
+    await page.click('button:has-text("Type")');
+    await page.fill('input[placeholder*="3 Indomie"]', 'Two bread one five');
+    await page.click('button:has-text("Parse")');
+
+    // Confirm screen opens
+    await expect(page.locator('text=Confirm Entries')).toBeVisible();
+
+    const row = page.locator('[data-confirm-row="0"]');
+    await expect(row).toBeVisible();
+    await expect(row).toHaveAttribute('data-price-unconfirmed', 'true');
+    await expect(row.locator('text=Unusual price: ₦7.5')).toBeVisible();
+
+    // Confirm save button must be disabled
+    const saveButton = page.locator('button:has-text("Save All Confirmed")');
+    await expect(saveButton).toBeDisabled();
+    await expect(page.locator('text=Please confirm or adjust unusual prices before saving')).toBeVisible();
+
+    // Tap "Use ₦1,500" suggestion
+    const useSuggestedBtn = row.locator('button[data-btn-use-suggested]');
+    await expect(useSuggestedBtn).toBeVisible();
+    await useSuggestedBtn.click();
+
+    // Now price is updated to 1500, unconfirmed flag clears, save button is enabled
+    await expect(row).toHaveAttribute('data-price-unconfirmed', 'false');
+    await expect(row.locator('text=₦1,500 each, ₦3,000')).toBeVisible();
+    await expect(saveButton).toBeEnabled();
+
+    // Save succeeds
+    await saveButton.click();
+    await expect(page.locator('text=Sale recorded successfully')).toBeVisible();
+  });
 });

@@ -22,7 +22,10 @@ RULES:
    - "Sell 2 indomie for 500 each" -> type: 'sale', itemText: 'indomie', quantity: 2, statedAmount: 500, amountMeaning: 'each', paymentType: 'cash'
    - "2 indomie 500" -> type: 'sale', itemText: 'indomie', quantity: 2, statedAmount: 500, amountMeaning: 'unknown', paymentType: 'cash'
 2. "5k" means 5000, "2.5k" means 2500.
-3. PRICES AND AMOUNTS:
+3. QUANTITIES:
+   - Return "quantity" as an integer.
+   - Return "quantityConfidence": set to "explicit" when the quantity is explicitly written or stated (e.g. "3 eva", "2 packs", "Qty: 1"). Set to "inferred" when quantity was NOT explicitly stated and assumed to be 1 (e.g. "Sugar 800", "bread", or an item without count).
+4. PRICES AND AMOUNTS:
    - For every entry with a price or amount, return "statedAmount" (the numeric amount stated for the item or transaction, e.g. 500 for ₦500). Also provide totalAmount and unitAmount as best determined from statedAmount.
    - "amountMeaning":
      * Set to "each" ONLY when the text or receipt explicitly indicates per-unit pricing ("each", "@", "per", "a piece", "per bottle").

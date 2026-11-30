@@ -4,6 +4,7 @@ export const ParsedEntrySchema = z.object({
   type: z.enum(['sale', 'restock', 'debt_payment']),
   itemText: z.string().nullable().optional(),
   quantity: z.number().nullable().optional(),
+  quantityConfidence: z.enum(['explicit', 'inferred', 'unknown']).optional().default('explicit'),
   statedAmount: z.number().nullable().optional(),
   amountMeaning: z.enum(['each', 'line_total', 'unknown']).optional().default('unknown'),
   unitAmount: z.number().nullable().optional(),
@@ -24,6 +25,10 @@ export const ParseResponseSchema = z.object({
       matchedItemId: z.string().nullable().optional(),
       matchScore: z.number().nullable().optional(),
       suggestions: z.array(z.object({ itemId: z.string(), name: z.string() })).default([]),
+      knownSellPrice: z.number().nullable().optional(),
+      suggestedPrice: z.number().nullable().optional(),
+      quantityUnverified: z.boolean().optional(),
+      priceConfirmed: z.boolean().optional(),
     })
   ),
   warnings: z.array(z.string()).default([]),

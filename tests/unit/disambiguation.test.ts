@@ -214,6 +214,78 @@ describe('Deterministic Price Disambiguation (Round 8e)', () => {
     expect(result[1].totalAmount).toBeNull();
     expect(result[1].warning).toBe('Set price');
   });
+
+  it('case 9 (Plausibility Check): 2 bread with statedAmount 15 (unit ₦7.50) vs ₦1,500 loaf -> flags "Check price" and suggests ₦1,500', () => {
+    const input = [
+      {
+        itemText: 'Bread (Family Loaf)',
+        quantity: 2,
+        statedAmount: 15,
+        amountMeaning: 'unknown' as const,
+        knownSellPrice: 1500,
+      },
+    ];
+
+    const result = disambiguateEntries(input, null);
+    expect(result).toHaveLength(1);
+    expect(result[0].quantity).toBe(2);
+    expect(result[0].unitAmount).toBe(7.5);
+    expect(result[0].totalAmount).toBe(15);
+    expect(result[0].warning).toBe('Check price');
+    expect(result[0].suggestedPrice).toBe(1500);
+  });
+
+  it('case 10 (Plausibility Check): amount under ₦20 without known price -> flags "Check price"', () => {
+    const input = [
+      {
+        itemText: 'Biscuit',
+        quantity: 1,
+        statedAmount: 10,
+        amountMeaning: 'unknown' as const,
+        knownSellPrice: null,
+      },
+    ];
+
+    const result = disambiguateEntries(input, null);
+    expect(result).toHaveLength(1);
+    expect(result[0].unitAmount).toBe(10);
+    expect(result[0].warning).toBe('Check price');
+  });
+
+  it('case 11 (Plausibility Check): price differing by >= 5x from known price -> flags "Check price" with suggested price', () => {
+    const input = [
+      {
+        itemText: 'Rice 50kg',
+        quantity: 1,
+        statedAmount: 10000,
+        amountMeaning: 'line_total' as const,
+        knownSellPrice: 75000, // 75,000 vs 10,000 (ratio 7.5x)
+      },
+    ];
+
+    const result = disambiguateEntries(input, null);
+    expect(result).toHaveLength(1);
+    expect(result[0].unitAmount).toBe(10000);
+    expect(result[0].warning).toBe('Check price');
+    expect(result[0].suggestedPrice).toBe(75000);
+  });
+
+  it('case 12 (Quantity Validation): inferred quantity flags "Check quantity"', () => {
+    const input = [
+      {
+        itemText: 'Biro',
+        quantity: 1,
+        quantityConfidence: 'inferred' as const,
+        statedAmount: 100,
+        amountMeaning: 'each' as const,
+      },
+    ];
+
+    const result = disambiguateEntries(input, null);
+    expect(result).toHaveLength(1);
+    expect(result[0].quantityUnverified).toBe(true);
+    expect(result[0].warning).toBe('Check quantity');
+  });
 });
 
 describe('Receipt Total Rule Enforcement (Round 8e)', () => {

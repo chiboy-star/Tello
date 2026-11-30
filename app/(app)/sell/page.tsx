@@ -535,7 +535,14 @@ export default function SellPage() {
 
   // Save Confirmed AI Entries
   const handleSaveConfirmed = async () => {
-    if (confirmRows.some((r) => r.unitAmount == null || r.unitAmount <= 0)) {
+    if (
+      confirmRows.some(
+        (r) =>
+          r.unitAmount == null ||
+          r.unitAmount <= 0 ||
+          ((r.warning?.includes('Check price') || (r.unitAmount != null && r.unitAmount < 20)) && !r.priceConfirmed)
+      )
+    ) {
       return;
     }
     setSavingBatch(true);
@@ -1247,6 +1254,8 @@ export default function SellPage() {
           <div className="p-4 overflow-y-auto space-y-3 max-h-[50vh]">
             {confirmRows.map((row, idx) => {
               const isPriceMissing = row.unitAmount == null || row.unitAmount <= 0;
+              const isPriceUnconfirmed = !isPriceMissing && Boolean((row.warning?.includes('Check price') || (row.unitAmount != null && row.unitAmount < 20)) && !row.priceConfirmed);
+              const isRowAttention = isPriceMissing || isPriceUnconfirmed;
               const lineTotal = !isPriceMissing
                 ? (row.totalAmount != null && Number.isFinite(row.totalAmount)
                     ? row.totalAmount
@@ -1265,8 +1274,9 @@ export default function SellPage() {
                   key={idx}
                   data-confirm-row={idx}
                   data-price-missing={isPriceMissing ? 'true' : 'false'}
+                  data-price-unconfirmed={isPriceUnconfirmed ? 'true' : 'false'}
                   className={`rounded border p-3 space-y-2 transition-colors ${
-                    isPriceMissing
+                    isRowAttention
                       ? 'border-amber-500/60 bg-amber-500/10'
                       : 'border-[var(--border)] bg-[var(--surface-2)]/30'
                   }`}
@@ -1296,6 +1306,46 @@ export default function SellPage() {
                       {row.type || 'sale'}
                     </span>
                   </div>
+
+                  {isPriceUnconfirmed && (
+                    <div data-unconfirmed-notice className="flex items-center justify-between gap-2 p-2 rounded bg-amber-500/15 border border-amber-500/30 text-xs flex-wrap">
+                      <div className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>Unusual price: ₦{row.unitAmount?.toLocaleString('en-NG')}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {row.suggestedPrice && row.suggestedPrice > 0 && (
+                          <button
+                            type="button"
+                            data-btn-use-suggested
+                            onClick={() => {
+                              const next = [...confirmRows];
+                              next[idx].unitAmount = row.suggestedPrice!;
+                              next[idx].totalAmount = (row.quantity || 1) * row.suggestedPrice!;
+                              next[idx].warning = null;
+                              next[idx].priceConfirmed = true;
+                              setConfirmRows(next);
+                            }}
+                            className="px-2 py-1 rounded bg-[var(--brand)] text-[var(--on-brand)] text-[11px] font-semibold hover:opacity-90 transition-opacity"
+                          >
+                            Use ₦{row.suggestedPrice.toLocaleString('en-NG')}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          data-btn-confirm-price
+                          onClick={() => {
+                            const next = [...confirmRows];
+                            next[idx].priceConfirmed = true;
+                            setConfirmRows(next);
+                          }}
+                          className="px-2 py-1 rounded border border-amber-600/50 bg-amber-500/20 text-amber-900 dark:text-amber-100 text-[11px] font-semibold hover:bg-amber-500/30 transition-colors"
+                        >
+                          Confirm ₦{row.unitAmount?.toLocaleString('en-NG')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                     <div>
@@ -1426,11 +1476,15 @@ export default function SellPage() {
           </div>
 
           <DrawerFooter className="border-t border-[var(--border)] pt-3 flex flex-col gap-2">
-            {confirmRows.some((r) => r.unitAmount == null || r.unitAmount <= 0) && (
+            {confirmRows.some((r) => r.unitAmount == null || r.unitAmount <= 0) ? (
               <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400 text-center">
                 Please set a price for all items before saving
               </p>
-            )}
+            ) : confirmRows.some((r) => (r.warning?.includes('Check price') || (r.unitAmount != null && r.unitAmount < 20)) && !r.priceConfirmed) ? (
+              <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400 text-center">
+                Please confirm or adjust unusual prices before saving
+              </p>
+            ) : null}
             <div className="flex flex-row gap-2 w-full">
               <Button
                 variant="outline"
@@ -1440,7 +1494,15 @@ export default function SellPage() {
                 Discard
               </Button>
               <Button
-                disabled={savingBatch || confirmRows.some((r) => r.unitAmount == null || r.unitAmount <= 0)}
+                disabled={
+                  savingBatch ||
+                  confirmRows.some(
+                    (r) =>
+                      r.unitAmount == null ||
+                      r.unitAmount <= 0 ||
+                      ((r.warning?.includes('Check price') || (r.unitAmount != null && r.unitAmount < 20)) && !r.priceConfirmed)
+                  )
+                }
                 onClick={handleSaveConfirmed}
                 className="flex-1 bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] text-xs font-semibold disabled:opacity-50"
               >

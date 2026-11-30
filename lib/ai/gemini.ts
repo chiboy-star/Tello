@@ -158,6 +158,7 @@ export class GeminiProvider implements AiProvider {
         note: e.note || null,
         warning: e.warning || null,
         confidence: typeof e.confidence === 'number' ? e.confidence : 0.9,
+        quantityConfidence: e.quantityConfidence === 'inferred' || e.quantityConfidence === 'unknown' ? e.quantityConfidence : 'explicit',
       };
     });
 

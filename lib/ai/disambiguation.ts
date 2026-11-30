@@ -24,6 +24,7 @@ export interface DisambiguationInputRow {
   note?: string | null;
   warning?: string | null;
   confidence?: number;
+  quantityConfidence?: 'explicit' | 'inferred' | 'unknown';
 }
 
 export interface DisambiguatedOutputRow {
@@ -40,6 +41,9 @@ export interface DisambiguatedOutputRow {
   warning: string | null;
   confidence: number;
   matchedItemId?: string | null;
+  knownSellPrice?: number | null;
+  suggestedPrice?: number | null;
+  quantityUnverified?: boolean;
 }
 
 /**
@@ -105,6 +109,8 @@ export function disambiguateEntries(
       resolvedUnit: null as number | null,
       resolvedTotal: null as number | null,
       resolvedWarning: entry.warning || (null as string | null),
+      suggestedPrice: null as number | null,
+      quantityUnverified: entry.quantityConfidence === 'inferred' || entry.quantityConfidence === 'unknown',
       isResolved: false,
     };
   });
@@ -276,6 +282,39 @@ export function disambiguateEntries(
     }
   }
 
+  // Step 5: Plausibility checks and quantity verification
+  for (const item of normalized) {
+    if (item.raw.type === 'debt_payment') continue;
+
+    // Quantity verification check
+    if (item.quantityUnverified) {
+      if (!item.resolvedWarning) {
+        item.resolvedWarning = 'Check quantity';
+      }
+    }
+
+    // Price plausibility check:
+    // If unit amount is under ₦20, or differs from item's known price by a factor of 5 or more (ratio <= 0.2 or >= 5)
+    if (item.resolvedUnit != null && item.resolvedUnit > 0) {
+      const isUnder20 = item.resolvedUnit < 20;
+      let isExtremeRatio = false;
+
+      if (item.knownPrice != null && item.knownPrice > 0) {
+        const ratio = item.resolvedUnit / item.knownPrice;
+        if (ratio <= 0.2 || ratio >= 5) {
+          isExtremeRatio = true;
+        }
+      }
+
+      if (isUnder20 || isExtremeRatio) {
+        item.resolvedWarning = 'Check price';
+        if (item.knownPrice != null) {
+          item.suggestedPrice = item.knownPrice;
+        }
+      }
+    }
+  }
+
   // Construct final disambiguated rows
   return normalized.map((item) => ({
     type: item.raw.type || 'sale',
@@ -291,5 +330,8 @@ export function disambiguateEntries(
     warning: item.resolvedWarning,
     confidence: typeof item.raw.confidence === 'number' ? item.raw.confidence : 0.9,
     matchedItemId: item.raw.matchedItemId,
+    knownSellPrice: item.knownPrice,
+    suggestedPrice: item.suggestedPrice,
+    quantityUnverified: item.quantityUnverified,
   }));
 }

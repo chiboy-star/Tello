@@ -134,6 +134,9 @@ export const POST = withAuth(async (req: NextRequest, { user, supabase }) => {
       matchScore: orig.matchScore,
       suggestions: orig.suggestions,
       confidence: orig.confidence,
+      knownSellPrice: dEntry.knownSellPrice,
+      suggestedPrice: dEntry.suggestedPrice,
+      quantityUnverified: dEntry.quantityUnverified,
     };
   });
 
