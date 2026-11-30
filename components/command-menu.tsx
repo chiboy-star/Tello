@@ -78,7 +78,7 @@ export function CommandMenu() {
       role="dialog"
       aria-modal="true"
       aria-label="Command search menu"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-16 backdrop-blur-xs animate-in fade-in duration-120"
+      className="fixed inset-0 z-[100] flex items-start justify-center bg-black/60 p-4 pt-16 backdrop-blur-xs animate-in fade-in duration-120"
       onClick={() => setOpen(false)}
     >
       <div

@@ -36,6 +36,7 @@ import {
   DrawerDescription,
   DrawerFooter,
 } from '@/components/ui/drawer';
+import { Modal } from '@/components/ui/modal';
 import { invalidateAfterMutation } from '@/lib/query/invalidate';
 
 export default function StockPage() {
@@ -368,34 +369,43 @@ export default function StockPage() {
         </div>
       )}
 
-      {/* Top Segmented Control: Items | Purchases | Activity (Part 8 & 9) */}
-      <div
-        ref={topTabRef}
-        className="relative flex rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-2)] p-1"
-      >
-        <SlidingPill activeId={topTab} containerRef={topTabRef} pillClassName="bg-[var(--surface)] shadow-subtle" />
-        {[
-          { id: 'items', label: 'Items', icon: Package, count: items.length },
-          { id: 'purchases', label: 'Purchases', icon: Boxes, count: purchases.length },
-          { id: 'activity', label: 'Activity Log', icon: History, count: activityEntries.length },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isSelected = topTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              data-pill-id={tab.id}
-              onClick={() => handleTopTabChange(tab.id as any)}
-              className={`relative z-10 flex flex-1 items-center justify-center gap-1.5 py-2 text-xs sm:text-sm font-semibold rounded-sm transition-colors ${
-                isSelected ? 'text-[var(--brand)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{tab.label}</span>
-              <span className="text-[10px] opacity-70 font-mono">({tab.count})</span>
-            </button>
-          );
-        })}
+      {/* Top Segmented Control: Items | Purchases | Activity */}
+      <div className="my-3">
+        <div
+          ref={topTabRef}
+          role="tablist"
+          className="relative grid grid-cols-3 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-2)] p-1 min-h-[44px]"
+        >
+          <SlidingPill activeId={topTab} containerRef={topTabRef} pillClassName="bg-[var(--surface)] shadow-subtle" />
+          {[
+            { id: 'items', label: 'Items', icon: Package, count: items.length },
+            { id: 'purchases', label: 'Purchases', icon: Boxes, count: purchases.length },
+            { id: 'activity', label: 'Activity', icon: History, count: activityEntries.length },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isSelected = topTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={isSelected}
+                data-pill-id={tab.id}
+                onClick={() => handleTopTabChange(tab.id as any)}
+                className={`relative z-10 flex items-center justify-center gap-1 sm:gap-1.5 px-1 py-2 min-h-[44px] text-xs sm:text-sm font-semibold rounded-sm transition-colors whitespace-nowrap hit-slop ${
+                  isSelected ? 'text-[var(--brand)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                <Icon className="hidden min-[360px]:inline-block h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{tab.label}</span>
+                {typeof tab.count === 'number' && (
+                  <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)]">
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Estimated Prices Review Banner (Only on Items tab) */}
@@ -828,145 +838,140 @@ export default function StockPage() {
       )}
 
       {/* ========================================================================= */}
-      {/* ADJUST STOCK DIALOG WITH REASON CHIPS (Part 8)                            */}
+      {/* ADJUST STOCK DIALOG WITH REASON CHIPS (Part 8 & Round 9)                 */}
       {/* ========================================================================= */}
       {adjustingItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="adjust-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-        >
-          <div className="w-full max-w-md rounded-[var(--r-lg)] bg-[var(--surface)] border border-[var(--border)] p-5 sm:p-6 shadow-lg space-y-4">
-            <div>
-              <h3 id="adjust-dialog-title" className="font-display font-bold text-base text-[var(--text)]">
-                Adjust Stock for {adjustingItem.name}
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Current count: <span className="font-bold text-[var(--text)]">{adjustingItem.current_qty} {adjustingItem.unit}</span>
-              </p>
-            </div>
-
-            {/* Difference Preview */}
-            <div className="rounded-[var(--r-sm)] bg-[var(--surface-2)] p-2.5 text-xs flex items-center justify-between">
-              <span className="text-[var(--text-muted)]">Count change:</span>
-              <span className="font-bold font-mono text-[var(--text)]">
-                {adjustingItem.current_qty} → {newQty} (
-                <span className={newQty - adjustingItem.current_qty >= 0 ? 'text-[var(--brand)]' : 'text-[var(--danger)]'}>
-                  {newQty - adjustingItem.current_qty >= 0 ? `+${newQty - adjustingItem.current_qty}` : newQty - adjustingItem.current_qty}
-                </span>
-                )
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-semibold text-[var(--text)]">
-                  New Physical Count (Min 0)
-                </label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={newQty}
-                  onChange={(e) => setNewQty(Math.max(0, parseFloat(e.target.value) || 0))}
-                  className="mt-1 h-9 text-xs tabular-nums"
-                  required
-                />
-              </div>
-
-              {/* Reason Chips (Single Select - Part 8) */}
-              <div>
-                <label className="text-xs font-semibold text-[var(--text)]">
-                  Adjustment Reason <span className="text-[var(--danger)]">*</span>
-                </label>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {(['Sold', 'Purchased', 'Expired', 'Damaged', 'Returned', 'Counted', 'Other'] as const).map(
-                    (chip) => {
-                      const isSelected = adjustReason === chip;
-                      return (
-                        <button
-                          key={chip}
-                          type="button"
-                          onClick={() => setAdjustReason(chip)}
-                          className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors hit-slop ${
-                            isSelected
-                              ? 'border-[var(--brand)] bg-[var(--brand-soft)]/50 text-[var(--brand)] font-bold'
-                              : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'
-                          }`}
-                        >
-                          {chip}
-                        </button>
-                      );
-                    }
-                  )}
-                </div>
-              </div>
-
-              {/* Special options depending on selected reason */}
-              {adjustReason === 'Sold' && (
-                <div className="rounded border border-[var(--brand)]/30 bg-[var(--brand-soft)]/20 p-2.5 text-xs flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="recordAsSaleCheck"
-                    checked={recordAsSale}
-                    onChange={(e) => setRecordAsSale(e.target.checked)}
-                    className="accent-[var(--brand)] h-4 w-4"
-                  />
-                  <label htmlFor="recordAsSaleCheck" className="text-[var(--text)] cursor-pointer">
-                    Also record this as a sale at {formatMoney(adjustingItem.sell_price_minor)} (revenue will be kept correct)
-                  </label>
-                </div>
-              )}
-
-              {adjustReason === 'Purchased' && (
-                <div className="rounded border border-[var(--accent)]/40 bg-[var(--accent-soft)]/20 p-2.5 text-xs flex items-center justify-between">
-                  <span>Purchases should be recorded with cost per pack to track spend:</span>
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      const it = adjustingItem;
-                      setAdjustingItem(null);
-                      setPurchaseItemId(it.id);
-                      setPurchaseDrawerOpen(true);
-                    }}
-                    className="text-xs h-7 ml-2"
-                  >
-                    Open Purchases Form
-                  </Button>
-                </div>
-              )}
-
-              <div>
-                <label className="text-xs font-semibold text-[var(--text)]">
-                  Note {adjustReason === 'Other' ? <span className="text-[var(--danger)]">*</span> : '(Optional)'}
-                </label>
-                <Input
-                  placeholder={adjustReason === 'Other' ? 'Explain adjustment reason...' : 'e.g. Audit note or detail'}
-                  value={adjustNote}
-                  onChange={(e) => setAdjustNote(e.target.value)}
-                  className="mt-1 h-9 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
+        <Modal
+          open={Boolean(adjustingItem)}
+          onClose={() => setAdjustingItem(null)}
+          title={`Adjust Stock for ${adjustingItem.name}`}
+          description={`Current count: ${adjustingItem.current_qty} ${adjustingItem.unit}`}
+          maxWidthClass="max-w-[420px] sm:max-w-[480px]"
+          preventClose={adjusting}
+          footer={
+            <>
               <Button
                 variant="outline"
                 onClick={() => setAdjustingItem(null)}
-                className="text-xs"
+                disabled={adjusting}
+                className="text-xs h-10 px-4"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleSaveAdjustment}
                 disabled={adjusting || (adjustReason === 'Other' && !adjustNote.trim())}
-                className="bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] text-xs font-semibold"
+                className="bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] text-xs font-semibold h-10 px-4"
               >
                 {adjusting ? 'Saving…' : 'Save Adjustment'}
               </Button>
+            </>
+          }
+        >
+          {/* Difference Preview */}
+          <div className="rounded-[var(--r-sm)] bg-[var(--surface-2)] p-3 text-xs flex items-center justify-between border border-[var(--border)]">
+            <span className="text-[var(--text-muted)] font-medium">Count change:</span>
+            <span className="font-bold font-mono text-[var(--text)] text-sm">
+              {adjustingItem.current_qty} → {newQty} (
+              <span className={newQty - adjustingItem.current_qty >= 0 ? 'text-[var(--brand)]' : 'text-[var(--danger)]'}>
+                {newQty - adjustingItem.current_qty >= 0 ? `+${newQty - adjustingItem.current_qty}` : newQty - adjustingItem.current_qty}
+              </span>
+              )
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="adjust-physical-count" className="text-xs font-semibold text-[var(--text)]">
+                New Physical Count (Min 0) <span className="text-[var(--danger)]">*</span>
+              </label>
+              <Input
+                id="adjust-physical-count"
+                type="number"
+                min="0"
+                value={newQty}
+                onChange={(e) => setNewQty(Math.max(0, parseFloat(e.target.value) || 0))}
+                className="mt-1.5 h-10 text-sm tabular-nums"
+                required
+              />
+            </div>
+
+            {/* Reason Chips (Single Select - min 44px height, >= 8px gaps) */}
+            <div>
+              <label className="text-xs font-semibold text-[var(--text)]">
+                Adjustment Reason <span className="text-[var(--danger)]">*</span>
+              </label>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(['Sold', 'Purchased', 'Expired', 'Damaged', 'Returned', 'Counted', 'Other'] as const).map(
+                  (chip) => {
+                    const isSelected = adjustReason === chip;
+                    return (
+                      <button
+                        key={chip}
+                        type="button"
+                        onClick={() => setAdjustReason(chip)}
+                        className={`px-3.5 py-2 min-h-[44px] rounded-full text-xs font-semibold border transition-colors flex items-center justify-center hit-slop ${
+                          isSelected
+                            ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand)] shadow-xs'
+                            : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]'
+                        }`}
+                      >
+                        {chip}
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+
+            {/* Special options depending on selected reason */}
+            {adjustReason === 'Sold' && (
+              <div className="rounded border border-[var(--brand)]/30 bg-[var(--brand-soft)]/20 p-3 text-xs flex items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  id="recordAsSaleCheck"
+                  checked={recordAsSale}
+                  onChange={(e) => setRecordAsSale(e.target.checked)}
+                  className="accent-[var(--brand)] h-4 w-4 shrink-0"
+                />
+                <label htmlFor="recordAsSaleCheck" className="text-[var(--text)] cursor-pointer leading-snug">
+                  Also record this as a sale at {formatMoney(adjustingItem.sell_price_minor)} (revenue will be kept correct)
+                </label>
+              </div>
+            )}
+
+            {adjustReason === 'Purchased' && (
+              <div className="rounded border border-[var(--accent)]/40 bg-[var(--accent-soft)]/20 p-3 text-xs flex items-center justify-between gap-2">
+                <span>Purchases should be recorded with cost per pack to track spend:</span>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const it = adjustingItem;
+                    setAdjustingItem(null);
+                    setPurchaseItemId(it.id);
+                    setPurchaseDrawerOpen(true);
+                  }}
+                  className="text-xs h-8 shrink-0"
+                >
+                  Open Purchases Form
+                </Button>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="adjust-note-input" className="text-xs font-semibold text-[var(--text)]">
+                Note {adjustReason === 'Other' ? <span className="text-[var(--danger)]">*</span> : '(Optional)'}
+              </label>
+              <Input
+                id="adjust-note-input"
+                placeholder={adjustReason === 'Other' ? 'Explain adjustment reason...' : 'e.g. Audit note or detail'}
+                value={adjustNote}
+                onChange={(e) => setAdjustNote(e.target.value)}
+                className="mt-1.5 h-10 text-xs"
+              />
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* ========================================================================= */}

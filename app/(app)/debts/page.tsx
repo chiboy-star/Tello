@@ -9,6 +9,7 @@ import { Search, Plus, Copy, Check, ChevronRight, Phone, Users } from 'lucide-re
 import { useCustomers } from '@/lib/query/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { DebtsSkeleton } from '@/components/skeletons';
+import { Modal } from '@/components/ui/modal';
 import { invalidateAfterMutation, optimisticUpdateOnCustomer, optimisticUpdateOnDebtPayment } from '@/lib/query/invalidate';
 
 export default function DebtsPage() {
@@ -227,94 +228,88 @@ export default function DebtsPage() {
 
       {/* Record Payment Dialog */}
       {payingCustomer && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pay-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-        >
-          <div className="w-full max-w-sm rounded-[var(--r-lg)] bg-[var(--surface)] border border-[var(--border)] p-6 shadow-subtle space-y-4">
-            <div>
-              <h3 id="pay-dialog-title" className="font-display font-bold text-base text-[var(--text)]">
-                Record Payment: {payingCustomer.name}
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] mt-1">
-                Current balance owed: <strong className="text-[var(--accent)] tabular-nums">{formatMoney(payingCustomer.balanceMinor)}</strong>
-              </p>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-[var(--text)]">Amount Paid (NGN) <span className="text-[var(--danger)]">*</span></label>
-              <Input
-                type="number"
-                placeholder="e.g. 5000"
-                value={payAmount}
-                onChange={(e) => setPayAmount(parseFloat(e.target.value) || '')}
-                className="mt-1"
-                required
-              />
-            </div>
-            <div className="flex justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
-              <Button variant="outline" onClick={() => setPayingCustomer(null)} className="text-xs">
+        <Modal
+          open={Boolean(payingCustomer)}
+          onClose={() => setPayingCustomer(null)}
+          title={`Record Payment: ${payingCustomer.name}`}
+          description={`Current balance owed: ${formatMoney(payingCustomer.balanceMinor)}`}
+          maxWidthClass="max-w-[400px]"
+          preventClose={paying}
+          footer={
+            <>
+              <Button variant="outline" onClick={() => setPayingCustomer(null)} disabled={paying} className="text-xs h-10 px-4">
                 Cancel
               </Button>
-              <Button onClick={handleRecordPayment} disabled={paying || !payAmount} className="text-xs font-semibold">
+              <Button onClick={handleRecordPayment} disabled={paying || !payAmount} className="text-xs font-semibold h-10 px-4 bg-[var(--brand)] text-[var(--on-brand)]">
                 {paying ? 'Saving…' : 'Confirm Payment'}
               </Button>
-            </div>
+            </>
+          }
+        >
+          <div>
+            <label htmlFor="pay-amount-input" className="text-xs font-semibold text-[var(--text)]">
+              Amount Paid (NGN) <span className="text-[var(--danger)]">*</span>
+            </label>
+            <Input
+              id="pay-amount-input"
+              type="number"
+              placeholder="e.g. 5000"
+              value={payAmount}
+              onChange={(e) => setPayAmount(parseFloat(e.target.value) || '')}
+              className="mt-1.5 h-10 text-sm tabular-nums"
+              required
+            />
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Add Customer Dialog */}
       {showAddCustomer && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="add-cust-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-        >
-          <div className="w-full max-w-sm rounded-[var(--r-lg)] bg-[var(--surface)] border border-[var(--border)] p-6 shadow-subtle space-y-4">
-            <div>
-              <h3 id="add-cust-title" className="font-display font-bold text-base text-[var(--text)]">
-                Add Customer
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] mt-1">
-                Create a customer record for tracking store credit and debts.
-              </p>
-            </div>
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-semibold text-[var(--text)]">Customer Name <span className="text-[var(--danger)]">*</span></label>
-                <Input
-                  id="customer-name"
-                  placeholder="e.g. Mama Ngozi"
-                  value={newCustName}
-                  onChange={(e) => setNewCustName(e.target.value)}
-                  className="mt-1"
-                  required
-                />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-[var(--text)]">Phone Number (optional)</label>
-                <Input
-                  id="customer-phone"
-                  placeholder="08012345678"
-                  value={newCustPhone}
-                  onChange={(e) => setNewCustPhone(e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
-              <Button variant="outline" onClick={() => setShowAddCustomer(false)} className="text-xs">
+        <Modal
+          open={showAddCustomer}
+          onClose={() => setShowAddCustomer(false)}
+          title="Add Customer"
+          description="Create a customer record for tracking store credit and debts."
+          maxWidthClass="max-w-[400px]"
+          footer={
+            <>
+              <Button variant="outline" onClick={() => setShowAddCustomer(false)} className="text-xs h-10 px-4">
                 Cancel
               </Button>
-              <Button onClick={handleCreateCustomer} disabled={!newCustName.trim()} className="text-xs font-semibold">
+              <Button onClick={handleCreateCustomer} disabled={!newCustName.trim()} className="text-xs font-semibold h-10 px-4 bg-[var(--brand)] text-[var(--on-brand)]">
                 Save Customer
               </Button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="customer-name" className="text-xs font-semibold text-[var(--text)]">
+                Customer Name <span className="text-[var(--danger)]">*</span>
+              </label>
+              <Input
+                id="customer-name"
+                placeholder="e.g. Mama Ngozi"
+                value={newCustName}
+                onChange={(e) => setNewCustName(e.target.value)}
+                className="mt-1.5 h-10 text-sm"
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="customer-phone" className="text-xs font-semibold text-[var(--text)]">
+                Phone Number (optional)
+              </label>
+              <Input
+                id="customer-phone"
+                placeholder="08012345678"
+                value={newCustPhone}
+                onChange={(e) => setNewCustPhone(e.target.value)}
+                className="mt-1.5 h-10 text-sm"
+              />
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from './button';
 import { TriangleAlert } from 'lucide-react';
 
@@ -28,11 +29,20 @@ export function ConfirmationModal({
   onCancel,
 }: ConfirmationModalProps) {
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
       // Safe action has default focus
       setTimeout(() => cancelBtnRef.current?.focus(), 50);
+
+      // Lock body scroll
+      const origOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
 
       // Predictive back / history handling (DESIGN.md 7.1 #12)
       const handlePopState = () => {
@@ -42,53 +52,59 @@ export function ConfirmationModal({
       window.addEventListener('popstate', handlePopState);
 
       const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && !isLoading) {
           onCancel();
         }
       };
       window.addEventListener('keydown', handleKeyDown);
       return () => {
+        document.body.style.overflow = origOverflow;
         window.removeEventListener('keydown', handleKeyDown);
         window.removeEventListener('popstate', handlePopState);
       };
     }
-  }, [isOpen, onCancel]);
+  }, [isOpen, onCancel, isLoading]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-150"
+      data-tallo-modal="true"
+      onClick={() => {
+        if (!isLoading) onCancel();
+      }}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overscroll-none animate-in fade-in duration-150"
     >
       <div
-        className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-subtle space-y-4"
+        className="w-[92%] sm:w-full max-w-[420px] sm:max-w-[480px] max-h-[calc(100dvh-32px-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex flex-col rounded-[var(--r-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 shadow-xl space-y-4 overflow-y-auto animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3">
           {isDestructive && (
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-danger-soft text-danger">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--danger-soft)] text-[var(--danger)]">
               <TriangleAlert className="h-5 w-5" />
             </div>
           )}
-          <div className="space-y-1">
-            <h2 id="modal-title" className="text-lg font-bold text-text">
+          <div className="space-y-1 min-w-0 flex-1">
+            <h2 id="modal-title" className="text-lg font-bold text-[var(--text)]">
               {title}
             </h2>
-            <p className="text-sm text-text-muted leading-relaxed">
+            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
               {description}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-3">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--border)]">
           <Button
             ref={cancelBtnRef}
             variant="outline"
             onClick={onCancel}
             disabled={isLoading}
+            className="text-xs h-10 px-4"
           >
             {cancelLabel}
           </Button>
@@ -96,11 +112,13 @@ export function ConfirmationModal({
             variant={isDestructive ? 'destructive' : 'default'}
             onClick={onConfirm}
             disabled={isLoading}
+            className="text-xs h-10 px-4 font-semibold"
           >
             {isLoading ? 'Processing...' : confirmLabel}
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
