@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { setupTestUserSession, ensureStock } from './auth.helper';
+import { setupTestUserSession } from './auth.helper';
 import * as path from 'path';
 import * as fs from 'fs';
 

@@ -88,7 +88,6 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   // 0: inactive/unstarted, 1-7: active steps, 8: final completion card, -1: completed/skipped
   const [tourStep, setTourStep] = useState<number>(0);
-  const [initialized, setInitialized] = useState(false);
 
   // Initialize tour step from localStorage cache and optionally verify with server
   useEffect(() => {
@@ -117,7 +116,6 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
         })
         .catch(() => {});
     } catch {}
-    setInitialized(true);
   }, []);
 
   const persistStep = useCallback(async (step: number) => {

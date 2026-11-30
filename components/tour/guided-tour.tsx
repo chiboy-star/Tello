@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useTour, TOUR_STEPS } from '@/lib/tour/tour-context';
+import { useTour } from '@/lib/tour/tour-context';
 import { Button } from '@/components/ui/button';
-import { ChevronRight, ChevronLeft, Check, Sparkles, X } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Check, Sparkles } from 'lucide-react';
 
 interface Rect {
   top: number;
@@ -26,52 +26,53 @@ export function GuidedTour() {
   } = useTour();
 
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
-  const [targetFound, setTargetFound] = useState(false);
   const retryCountRef = useRef(0);
 
   // Measure target bounding client rect
   const updateTargetRect = useCallback(() => {
     if (!currentStepConfig) {
       setTargetRect(null);
-      setTargetFound(false);
       return;
     }
 
-    const targetElements = Array.from(document.querySelectorAll(`[data-tour="${currentStepConfig.targetId}"]`));
-    const targetEl = targetElements.find((el) => {
-      const r = el.getBoundingClientRect();
-      const style = window.getComputedStyle(el);
-      return r.width > 0 && r.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
-    }) || targetElements[0];
-    if (targetEl) {
-      const rect = targetEl.getBoundingClientRect();
-      // Scroll element into view if partly offscreen
-      if (
-        rect.top < 60 ||
-        rect.bottom > window.innerHeight - 60 ||
-        rect.left < 10 ||
-        rect.right > window.innerWidth - 10
-      ) {
-        targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const measure = () => {
+      const targetElements = Array.from(document.querySelectorAll(`[data-tour="${currentStepConfig.targetId}"]`));
+      const targetEl = targetElements.find((el) => {
+        const r = el.getBoundingClientRect();
+        const style = window.getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+      }) || targetElements[0];
+
+      if (targetEl) {
+        const rect = targetEl.getBoundingClientRect();
+        // Scroll element into view if partly offscreen
+        if (
+          rect.top < 60 ||
+          rect.bottom > window.innerHeight - 60 ||
+          rect.left < 10 ||
+          rect.right > window.innerWidth - 10
+        ) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        setTargetRect({
+          top: rect.top,
+          left: rect.left,
+          width: rect.width,
+          height: rect.height,
+          bottom: rect.bottom,
+          right: rect.right,
+        });
+        retryCountRef.current = 0;
+      } else {
+        setTargetRect(null);
+        if (retryCountRef.current < 10) {
+          retryCountRef.current += 1;
+          setTimeout(measure, 250);
+        }
       }
-      setTargetRect({
-        top: rect.top,
-        left: rect.left,
-        width: rect.width,
-        height: rect.height,
-        bottom: rect.bottom,
-        right: rect.right,
-      });
-      setTargetFound(true);
-      retryCountRef.current = 0;
-    } else {
-      setTargetRect(null);
-      setTargetFound(false);
-      if (retryCountRef.current < 10) {
-        retryCountRef.current += 1;
-        setTimeout(updateTargetRect, 250);
-      }
-    }
+    };
+
+    measure();
   }, [currentStepConfig]);
 
   useEffect(() => {
@@ -170,7 +171,7 @@ export function GuidedTour() {
   const rect = targetRect;
 
   // Tooltip positioning
-  let tooltipStyle: React.CSSProperties = {
+  const tooltipStyle: React.CSSProperties = {
     position: 'fixed',
     zIndex: 96,
     maxWidth: '340px',

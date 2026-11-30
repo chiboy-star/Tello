@@ -1,10 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { setupTestUserSession, ensureStock } from './auth.helper';
+import { setupTestUserSession } from './auth.helper';
 
 test.describe('Section C: Spacing and Tap Targets Audit (>= 44x44px, >= 8px gaps at 360px)', () => {
   test.beforeEach(async ({ page }) => {
     await setupTestUserSession(page);
-    await ensureStock('rice', 20);
   });
 
   test('Stock header tabs and actions at 360px and 390px: equal width, 44px min height, >= 8px gaps, no wrapping', async ({ page }) => {
@@ -64,7 +63,6 @@ test.describe('Section C: Spacing and Tap Targets Audit (>= 44x44px, >= 8px gaps
       }
 
       // 4. Capture screenshot of Stock header at 360px and 390px
-      const headerArea = page.locator('main');
       await page.screenshot({
         path: `docs/presentation/screenshots/stock-header-${width}px.png`,
       });
@@ -76,7 +74,7 @@ test.describe('Section C: Spacing and Tap Targets Audit (>= 44x44px, >= 8px gaps
 
     // 1. /sell: Mode tabs
     await page.goto('/sell');
-    await page.waitForSelector('text=Sell');
+    await page.waitForSelector('[data-pill-id="tap"]');
     const sellModes = page.locator('[data-pill-id="tap"], [data-pill-id="speak"], [data-pill-id="snap"], [data-pill-id="type"]');
     const modeCount = await sellModes.count();
     expect(modeCount).toBe(4);
@@ -102,8 +100,8 @@ test.describe('Section C: Spacing and Tap Targets Audit (>= 44x44px, >= 8px gaps
 
     // 3. /settings: Theme selection buttons
     await page.goto('/settings');
-    await page.waitForSelector('text=Settings');
-    const themeBtns = page.locator('button:has-text("Light"), button:has-text("Dark"), button:has-text("System")');
+    await page.waitForSelector('main button:has-text("Light")');
+    const themeBtns = page.locator('main button:has-text("Light"), main button:has-text("Dark"), main button:has-text("System")');
     const themeCount = await themeBtns.count();
     expect(themeCount).toBe(3);
     for (let i = 0; i < themeCount; i++) {

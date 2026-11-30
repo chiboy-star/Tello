@@ -8,7 +8,7 @@
 import dotenv from 'dotenv';
 dotenv.config({ path: '.env.local' });
 
-import { chromium } from 'playwright';
+import { chromium } from '@playwright/test';
 import * as path from 'path';
 import * as fs from 'fs';
 import { seedDemoShop } from './seed-demo-shop';

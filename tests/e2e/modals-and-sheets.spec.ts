@@ -1,10 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { setupTestUserSession, ensureStock } from './auth.helper';
+import { setupTestUserSession } from './auth.helper';
 
 test.describe('Section B: Modals and Sheets Centering, Stacking, and Viewport Audits', () => {
   test.beforeEach(async ({ page }) => {
     await setupTestUserSession(page);
-    await ensureStock('rice', 20);
   });
 
   const viewports = [
@@ -106,7 +105,7 @@ test.describe('Section B: Modals and Sheets Centering, Stacking, and Viewport Au
   test('Debts page Record Payment and Add Customer modals: centered, z-[100], scroll-locked', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/debts');
-    await page.waitForSelector('text=Debts & Store Credit');
+    await page.waitForSelector('text=Customers & Credit');
 
     // Open Add Customer
     const addCustBtn = page.locator('button:has-text("Add Customer")');
