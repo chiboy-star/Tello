@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import { AiProvider, ParseInput, ParsedBatch } from './provider';
 import { ReportFacts } from '@/lib/domain/insights';
 import { buildEntryParsingSystemPrompt } from './prompts';
+import { enforceReceiptTotalRules } from './disambiguation';
 import { ParsedEntry } from './schemas';
 
 export class GeminiProvider implements AiProvider {
@@ -120,12 +121,21 @@ export class GeminiProvider implements AiProvider {
       throw new Error('AI produced invalid JSON output');
     }
 
-    const receiptTotalAmount = typeof parsed.receiptTotalAmount === 'number' ? parsed.receiptTotalAmount : null;
+    const rawTotal = typeof parsed.receiptTotalAmount === 'number' ? parsed.receiptTotalAmount : null;
+    const transcript = parsed.transcript || null;
+    const receiptTotalAmount = enforceReceiptTotalRules(input.kind, input.text, transcript, rawTotal);
 
     const entries: ParsedEntry[] = (parsed.entries || []).map((e: any) => {
-      const qty = typeof e.quantity === 'number' ? e.quantity : null;
+      const qty = typeof e.quantity === 'number' && e.quantity > 0 ? e.quantity : 1;
       let unit = typeof e.unitAmount === 'number' ? e.unitAmount : null;
       let total = typeof e.totalAmount === 'number' ? e.totalAmount : null;
+      let stated = typeof e.statedAmount === 'number' ? e.statedAmount : null;
+      const meaning: 'each' | 'line_total' | 'unknown' =
+        e.amountMeaning === 'each' || e.amountMeaning === 'line_total' ? e.amountMeaning : 'unknown';
+
+      if (stated == null) {
+        stated = meaning === 'each' ? unit : (total ?? unit);
+      }
 
       if (qty && qty > 0) {
         if (unit != null && total == null) {
@@ -139,6 +149,8 @@ export class GeminiProvider implements AiProvider {
         type: e.type || 'sale',
         itemText: e.itemText || null,
         quantity: qty,
+        statedAmount: stated,
+        amountMeaning: meaning,
         unitAmount: unit,
         totalAmount: total,
         paymentType: e.paymentType || 'cash',

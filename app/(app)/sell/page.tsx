@@ -535,6 +535,9 @@ export default function SellPage() {
 
   // Save Confirmed AI Entries
   const handleSaveConfirmed = async () => {
+    if (confirmRows.some((r) => r.unitAmount == null || r.unitAmount <= 0)) {
+      return;
+    }
     setSavingBatch(true);
     try {
       const batchId = crypto.randomUUID();
@@ -1243,28 +1246,51 @@ export default function SellPage() {
 
           <div className="p-4 overflow-y-auto space-y-3 max-h-[50vh]">
             {confirmRows.map((row, idx) => {
-              const lineTotal = (row.totalAmount != null && Number.isFinite(row.totalAmount))
-                ? row.totalAmount
-                : (row.quantity || 1) * (row.unitAmount || 0);
+              const isPriceMissing = row.unitAmount == null || row.unitAmount <= 0;
+              const lineTotal = !isPriceMissing
+                ? (row.totalAmount != null && Number.isFinite(row.totalAmount)
+                    ? row.totalAmount
+                    : (row.quantity || 1) * (row.unitAmount || 0))
+                : null;
               const matchedItem = items.find((i: any) => i.id === row.matchedItemId);
               const displayName = matchedItem?.name || row.itemText || 'Item';
-              const unitPrice = (row.unitAmount != null && Number.isFinite(row.unitAmount))
-                ? row.unitAmount
-                : (row.quantity ? Math.round(lineTotal / row.quantity) : 0);
+              const unitPrice = !isPriceMissing
+                ? (row.unitAmount != null && Number.isFinite(row.unitAmount)
+                    ? row.unitAmount
+                    : (row.quantity && lineTotal ? Math.round(lineTotal / row.quantity) : 0))
+                : null;
 
               return (
-                <div key={idx} className="rounded border border-[var(--border)] p-3 bg-[var(--surface-2)]/30 space-y-2">
+                <div
+                  key={idx}
+                  data-confirm-row={idx}
+                  data-price-missing={isPriceMissing ? 'true' : 'false'}
+                  className={`rounded border p-3 space-y-2 transition-colors ${
+                    isPriceMissing
+                      ? 'border-amber-500/60 bg-amber-500/10'
+                      : 'border-[var(--border)] bg-[var(--surface-2)]/30'
+                  }`}
+                >
                   <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border)]">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs font-semibold text-[var(--text)]">
-                        {row.quantity || 1} × {displayName}, ₦{unitPrice.toLocaleString('en-NG')} each, ₦{lineTotal.toLocaleString('en-NG')}
+                        {isPriceMissing ? (
+                          `${row.quantity || 1} × ${displayName} · Price needed`
+                        ) : (
+                          `${row.quantity || 1} × ${displayName}, ₦${unitPrice?.toLocaleString('en-NG')} each, ₦${lineTotal?.toLocaleString('en-NG')}`
+                        )}
                       </span>
-                      {row.warning && (
+                      {isPriceMissing ? (
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300 border border-amber-500/40">
+                          <AlertCircle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                          Set price
+                        </span>
+                      ) : row.warning ? (
                         <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400 border border-amber-500/30">
                           <AlertCircle className="w-3 h-3" />
                           {row.warning.includes('Check price') ? 'Check price' : row.warning}
                         </span>
-                      )}
+                      ) : null}
                     </div>
                     <span className="text-[11px] font-medium text-[var(--text-muted)] capitalize">
                       {row.type || 'sale'}
@@ -1283,8 +1309,13 @@ export default function SellPage() {
                             const selItem = items.find((it: any) => it.id === val);
                             if (selItem && (!next[idx].unitAmount || next[idx].unitAmount === 0)) {
                               const selUnitPrice = (selItem.sell_price_minor || 0) / 100;
-                              next[idx].unitAmount = selUnitPrice;
-                              next[idx].totalAmount = (next[idx].quantity || 1) * selUnitPrice;
+                              if (selUnitPrice > 0) {
+                                next[idx].unitAmount = selUnitPrice;
+                                next[idx].totalAmount = (next[idx].quantity || 1) * selUnitPrice;
+                                if (next[idx].warning === 'Set price') {
+                                  next[idx].warning = 'est.';
+                                }
+                              }
                             }
                             setConfirmRows(next);
                           }}
@@ -1307,7 +1338,9 @@ export default function SellPage() {
                           const next = [...confirmRows];
                           const qty = parseFloat(e.target.value) || 1;
                           next[idx].quantity = qty;
-                          next[idx].totalAmount = qty * (next[idx].unitAmount || 0);
+                          if (next[idx].unitAmount && next[idx].unitAmount > 0) {
+                            next[idx].totalAmount = qty * next[idx].unitAmount;
+                          }
                           setConfirmRows(next);
                         }}
                         className="mt-1 h-9 text-xs tabular-nums"
@@ -1318,15 +1351,32 @@ export default function SellPage() {
                       <label className="text-[11px] font-semibold text-[var(--text-muted)]">Unit Price (₦)</label>
                       <Input
                         type="number"
-                        value={row.unitAmount || 0}
+                        placeholder="Set price"
+                        value={row.unitAmount != null && row.unitAmount > 0 ? row.unitAmount : ''}
                         onChange={(e) => {
                           const next = [...confirmRows];
-                          const unit = parseFloat(e.target.value) || 0;
-                          next[idx].unitAmount = unit;
-                          next[idx].totalAmount = (next[idx].quantity || 1) * unit;
+                          const val = e.target.value.trim();
+                          if (val === '') {
+                            next[idx].unitAmount = null;
+                            next[idx].totalAmount = null;
+                            next[idx].warning = 'Set price';
+                          } else {
+                            const unit = parseFloat(val);
+                            if (!isNaN(unit) && unit > 0) {
+                              next[idx].unitAmount = unit;
+                              next[idx].totalAmount = (next[idx].quantity || 1) * unit;
+                              if (next[idx].warning === 'Set price') {
+                                next[idx].warning = null;
+                              }
+                            } else {
+                              next[idx].unitAmount = 0;
+                              next[idx].totalAmount = 0;
+                              next[idx].warning = 'Set price';
+                            }
+                          }
                           setConfirmRows(next);
                         }}
-                        className="mt-1 h-9 text-xs tabular-nums"
+                        className={`mt-1 h-9 text-xs tabular-nums ${isPriceMissing ? 'border-amber-500 focus-visible:ring-amber-500' : ''}`}
                       />
                     </div>
 
@@ -1375,21 +1425,28 @@ export default function SellPage() {
             })}
           </div>
 
-          <DrawerFooter className="border-t border-[var(--border)] pt-3 flex flex-row gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setConfirmRows([])}
-              className="flex-1 text-xs"
-            >
-              Discard
-            </Button>
-            <Button
-              disabled={savingBatch}
-              onClick={handleSaveConfirmed}
-              className="flex-1 bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] text-xs font-semibold"
-            >
-              {savingBatch ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save All Confirmed'}
-            </Button>
+          <DrawerFooter className="border-t border-[var(--border)] pt-3 flex flex-col gap-2">
+            {confirmRows.some((r) => r.unitAmount == null || r.unitAmount <= 0) && (
+              <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400 text-center">
+                Please set a price for all items before saving
+              </p>
+            )}
+            <div className="flex flex-row gap-2 w-full">
+              <Button
+                variant="outline"
+                onClick={() => setConfirmRows([])}
+                className="flex-1 text-xs"
+              >
+                Discard
+              </Button>
+              <Button
+                disabled={savingBatch || confirmRows.some((r) => r.unitAmount == null || r.unitAmount <= 0)}
+                onClick={handleSaveConfirmed}
+                className="flex-1 bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] text-xs font-semibold disabled:opacity-50"
+              >
+                {savingBatch ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save All Confirmed'}
+              </Button>
+            </div>
           </DrawerFooter>
         </DrawerContent>
       </Drawer>

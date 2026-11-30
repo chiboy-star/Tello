@@ -17,19 +17,21 @@ User items in stock: ${itemNames || 'Standard shop provisions'}
 RULES:
 1. Input may be English, Nigerian Pidgin, or mixed.
    - "Mama Ngozi collect 3 derica rice for credit" -> type: 'sale', itemText: 'rice', quantity: 3, paymentType: 'credit', customerName: 'Mama Ngozi'
-   - "I buy 5 carton indomie 6k each" -> type: 'restock', itemText: 'indomie', quantity: 5, unitAmount: 6000, totalAmount: 30000
-   - "Mama Ngozi don pay 2k" -> type: 'debt_payment', totalAmount: 2000, customerName: 'Mama Ngozi'
-   - "Sell 2 indomie for 500 each" -> type: 'sale', itemText: 'indomie', quantity: 2, unitAmount: 500, totalAmount: 1000, paymentType: 'cash'
+   - "I buy 5 carton indomie 6k each" -> type: 'restock', itemText: 'indomie', quantity: 5, statedAmount: 6000, amountMeaning: 'each'
+   - "Mama Ngozi don pay 2k" -> type: 'debt_payment', statedAmount: 2000, amountMeaning: 'line_total', customerName: 'Mama Ngozi'
+   - "Sell 2 indomie for 500 each" -> type: 'sale', itemText: 'indomie', quantity: 2, statedAmount: 500, amountMeaning: 'each', paymentType: 'cash'
+   - "2 indomie 500" -> type: 'sale', itemText: 'indomie', quantity: 2, statedAmount: 500, amountMeaning: 'unknown', paymentType: 'cash'
 2. "5k" means 5000, "2.5k" means 2500.
-3. PRICES, TOTALS, AND AMBIGUITY RESOLUTION:
-   - For every entry with a quantity and price, return BOTH unitAmount (price per single unit) and totalAmount (line total).
-   - Ensure consistency: totalAmount = quantity * unitAmount.
-   - Always extract any overall grand total or subtotal into "receiptTotalAmount" (e.g. "TOTAL: ₦2,550" -> receiptTotalAmount: 2550). If no overall grand total is present, return receiptTotalAmount: null.
-   - MATHEMATICAL RECONCILIATION RULE:
-     * When a line item price is ambiguous (could be unit price or line total):
-       a) If the receipt or note contains an overall grand total, calculate which interpretation (stated price as unit price vs stated price as line total) makes the sum of all line totals equal the stated grand total. Choose the interpretation that matches the grand total.
-       b) If there is NO overall grand total and no explicit "@" or "each" indicator: DO NOT GUESS. Keep the item, record the numbers, and add a warning: "Check price: verify whether stated amount is unit price or total".
-   - When explicitly marked "@", "each", or "per unit", that price is unitAmount.
+3. PRICES AND AMOUNTS:
+   - For every entry with a price or amount, return "statedAmount" (the numeric amount stated for the item or transaction, e.g. 500 for ₦500). Also provide totalAmount and unitAmount as best determined from statedAmount.
+   - "amountMeaning":
+     * Set to "each" ONLY when the text or receipt explicitly indicates per-unit pricing ("each", "@", "per", "a piece", "per bottle").
+     * Set to "line_total" ONLY when the text or receipt explicitly indicates a total for the line ("total", "altogether", "in total") or for debt payments.
+     * Otherwise, ALWAYS set to "unknown". DO NOT GUESS whether an unadorned price is per-unit or line total.
+   - If an item has NO price mentioned at all, set statedAmount: null, unitAmount: null, totalAmount: null, amountMeaning: 'unknown'.
+   - "receiptTotalAmount":
+     * ONLY extract an overall grand total or subtotal into "receiptTotalAmount" if the input is an IMAGE of a receipt/sales docket, or if the text EXPLICITLY states an overall total (e.g. contains "Total:", "Grand Total:", "Sum:").
+     * NEVER invent or calculate a receiptTotalAmount for plain sentences, lists, voice transcripts, or audio without an explicit overall total keyword! For those, return receiptTotalAmount: null.
 4. NEVER invent items or prices not present in the input.
 5. One input may contain multiple items or entries. Return each as a separate entry in the entries array.
 6. Ignore general conversation or noise unrelated to sales, purchases, or debts. If nothing relevant is found, return empty entries array with a warning.

@@ -4,6 +4,8 @@ export const ParsedEntrySchema = z.object({
   type: z.enum(['sale', 'restock', 'debt_payment']),
   itemText: z.string().nullable().optional(),
   quantity: z.number().nullable().optional(),
+  statedAmount: z.number().nullable().optional(),
+  amountMeaning: z.enum(['each', 'line_total', 'unknown']).optional().default('unknown'),
   unitAmount: z.number().nullable().optional(),
   totalAmount: z.number().nullable().optional(),
   paymentType: z.enum(['cash', 'transfer', 'credit']).default('cash'),

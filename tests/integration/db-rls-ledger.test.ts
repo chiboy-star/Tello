@@ -86,7 +86,7 @@ describe('Database Integration: RLS Isolation & Core Ledger RPCs', { timeout: 30
     if (userBId) {
       await adminClient.auth.admin.deleteUser(userBId);
     }
-  });
+  }, 45000);
 
   it('enforces RLS isolation: User B cannot read, update, or void User A data', async () => {
     // 1. User A inserts an item

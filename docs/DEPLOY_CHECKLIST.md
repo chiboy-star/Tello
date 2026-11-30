@@ -149,11 +149,14 @@ Hollandia Yoghurt 1L   | pack  |        10 | carton
 
 ### Current Project Status
 - Current Supabase project ID in `.env.local`: `gksaxxvxzzpgamnwsczl`
-- Live Account Audit (as of Round 8c):
-  - **Total accounts**: 380
-  - **Automated test accounts**: 376 (356 with `@example.com`, 15 with `@tallo.app`, 5 with `test.tallo`)
+- Live Account Audit (as verified in Round 8d):
+  - **Total accounts**: 388
+  - **Automated test accounts**: 384 (364 with `@example.com`, 15 with `@tallo.app`, 5 with `@test.tallo`)
   - **Human / Non-test accounts**: 4 (3 with `@gmail.com`, 1 with `@pau.edu.ng`)
   - **Verified human shop**: Owner `Madueke Chinemerem`, Shop `Random`, containing item `Coaster Biscuit` at `-2` current_qty.
+- Live Database Catalog State:
+  - The live remote database currently has 75 catalog items (15 per category: `everyday`, `food`, `drinks`, `household`, `personal_care`) from the baseline migrations.
+  - Migration 4 (`20261129000000_retail_units_and_pack_size.sql`) and `seed.sql` have not yet been executed on the live remote DB, so `Eggs`, `Yam`, `Plantain`, `Onions`, `Tomatoes`, `Fresh Pepper`, `Biro`, `Recharge Card` are pending deployment. Executing migration 4 on the live DB will bring the catalog to 83 items with single consumer retail units and packaging metadata.
 
 ### Clarification Question
 > **Is `gksaxxvxzzpgamnwsczl` the project your Vercel deployment uses?**

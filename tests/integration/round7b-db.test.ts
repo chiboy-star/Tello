@@ -82,7 +82,7 @@ describe('Round 7b Database, RLS, and Schema Security Tests', { timeout: 45000 }
   afterAll(async () => {
     if (userAId) await adminClient.auth.admin.deleteUser(userAId);
     if (userBId) await adminClient.auth.admin.deleteUser(userBId);
-  });
+  }, 45000);
 
   it('Part 8 & Section 8: enforces RLS isolation and prevents User B from modifying User A stock', async () => {
     // 1. User A creates an item

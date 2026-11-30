@@ -4,6 +4,7 @@ import { apiError } from '@/lib/api/errors';
 import { getAiProvider } from '@/lib/ai';
 import { matchItemName, MatchableItem } from '@/lib/domain/matching';
 import { validateReceiptTotals } from '@/lib/ai/receipt-validation';
+import { disambiguateEntries, enforceReceiptTotalRules } from '@/lib/ai/disambiguation';
 
 export const maxDuration = 60; // Max duration permitted on hobby tier
 
@@ -105,9 +106,40 @@ export const POST = withAuth(async (req: NextRequest, { user, supabase }) => {
     };
   });
 
-  // 6. Server-side receipt total consistency check
+  // 6. Server-side Receipt Total Rule Enforcement
+  const enforcedReceiptTotal = enforceReceiptTotalRules(
+    inputKind,
+    textField,
+    parsedBatch.transcript,
+    parsedBatch.receiptTotalAmount
+  );
+
+  // 7. Server-side Deterministic Disambiguation
+  const disambiguationInputs = entriesWithMatching.map((entry) => {
+    const matched = matchableItems.find((m) => m.id === entry.matchedItemId);
+    const knownSellPrice = matched?.sell_price_minor ? matched.sell_price_minor / 100 : null;
+    return {
+      ...entry,
+      knownSellPrice,
+    };
+  });
+
+  const disambiguated = disambiguateEntries(disambiguationInputs, enforcedReceiptTotal);
+
+  const finalEntries = disambiguated.map((dEntry, idx) => {
+    const orig = entriesWithMatching[idx];
+    return {
+      ...dEntry,
+      matchedItemId: orig.matchedItemId,
+      matchScore: orig.matchScore,
+      suggestions: orig.suggestions,
+      confidence: orig.confidence,
+    };
+  });
+
+  // 8. Server-side receipt total consistency check
   const warnings = [...(parsedBatch.warnings || [])];
-  const mismatchWarning = validateReceiptTotals(parsedBatch.entries, parsedBatch.receiptTotalAmount);
+  const mismatchWarning = validateReceiptTotals(finalEntries, enforcedReceiptTotal);
   if (mismatchWarning && !warnings.includes(mismatchWarning)) {
     warnings.unshift(mismatchWarning);
   }
@@ -115,8 +147,8 @@ export const POST = withAuth(async (req: NextRequest, { user, supabase }) => {
   return NextResponse.json({
     inputKind,
     transcript: parsedBatch.transcript,
-    receiptTotalAmount: parsedBatch.receiptTotalAmount ?? null,
-    entries: entriesWithMatching,
+    receiptTotalAmount: enforcedReceiptTotal ?? null,
+    entries: finalEntries,
     warnings,
     ai: {
       usedToday: usage ? usage.used : 1,

@@ -24,24 +24,52 @@ async function ensureStock() {
       const supabase = createClient(supabaseUrl, serviceKey, {
         auth: { autoRefreshToken: false, persistSession: false },
       });
+      const { data: usersData } = await supabase.auth.admin.listUsers({ page: 1, perPage: 100 });
+      const targetUser = usersData?.users?.find((u) => u.email === TEST_USER.email);
+      const targetUserId = targetUser?.id || '572f37a7-2eb6-4852-8ec5-b8e8bfdcc8b3';
+
       await supabase
         .from('items')
         .update({ current_qty: 100 })
-        .eq('user_id', '572f37a7-2eb6-4852-8ec5-b8e8bfdcc8b3')
+        .eq('user_id', targetUserId)
         .lt('current_qty', 20);
+
+      // Ensure "Rice" exists with stock so AI parse tests can commit sales
+      const { data: existingRice } = await supabase
+        .from('items')
+        .select('id')
+        .eq('user_id', targetUserId)
+        .ilike('name', 'rice')
+        .maybeSingle();
+
+      if (!existingRice) {
+        await supabase.from('items').insert({
+          user_id: targetUserId,
+          name: 'Rice',
+          category: 'food',
+          unit: 'derica',
+          current_qty: 100,
+          sell_price_minor: 250000,
+        });
+      } else {
+        await supabase
+          .from('items')
+          .update({ current_qty: 100 })
+          .eq('id', existingRice.id);
+      }
 
       const { data: entries } = await supabase
         .from('entries')
         .select('id')
-        .eq('user_id', '572f37a7-2eb6-4852-8ec5-b8e8bfdcc8b3')
+        .eq('user_id', targetUserId)
         .order('occurred_at', { ascending: false });
       if (entries && entries.length > 50) {
         const toDelete = entries.slice(20).map((e) => e.id);
         await supabase.from('entries').delete().in('id', toDelete);
       }
     }
-  } catch {
-    // Non-blocking
+  } catch (err) {
+    console.warn('ensureStock warning:', err);
   }
 }
 
