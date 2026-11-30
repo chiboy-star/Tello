@@ -23,6 +23,7 @@ import dynamic from 'next/dynamic';
 import { HomeSkeleton } from '@/components/skeletons';
 const PriceSheet = dynamic(() => import('@/components/price-sheet').then((mod) => mod.PriceSheet), { ssr: false });
 import { WelcomeTour } from '@/components/welcome-tour';
+import { useTour } from '@/lib/tour/tour-context';
 import { SectionRetryCard } from '@/components/ui/section-retry-card';
 import { invalidateAfterMutation, optimisticUpdateOnSale, optimisticUpdateOnVoid } from '@/lib/query/invalidate';
 import { 
@@ -92,6 +93,7 @@ export default function HomePage() {
   const [priceSheetOpen, setPriceSheetOpen] = useState(false);
 
   // Welcome Tour & First Sale Guide state
+  const { tourStep, goToStep } = useTour();
   const [showTour, setShowTour] = useState(false);
   const [firstSaleDismissed, setFirstSaleDismissed] = useState(false);
 
@@ -342,6 +344,26 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* Continue the Guide chip (Round 9 Section A1) */}
+      {tourStep > 0 && tourStep <= 7 && (
+        <div
+          data-testid="continue-guide-chip"
+          className="flex items-center justify-between px-3.5 py-2 rounded-full bg-[var(--brand-soft)] border border-[var(--brand)]/30 text-xs text-[var(--brand)]"
+        >
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[var(--brand)] animate-pulse" />
+            <span className="font-medium">Guided tour in progress (Step {tourStep} of 7)</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => goToStep(tourStep)}
+            className="font-semibold underline underline-offset-2 hover:opacity-80"
+          >
+            Continue the guide
+          </button>
+        </div>
+      )}
+
       {/* Guided First Sale Card (A2: For users with 0 sales) */}
       {!firstSaleDismissed && isZeroSales && (
         <section
@@ -433,7 +455,7 @@ export default function HomePage() {
       )}
 
       {/* Today's Totals Strip */}
-      <section aria-labelledby="today-strip-heading" className="space-y-2">
+      <section aria-labelledby="today-strip-heading" data-tour="home-revenue" className="space-y-2">
         <h2 id="today-strip-heading" className="sr-only">Today&apos;s Performance</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {/* Revenue */}

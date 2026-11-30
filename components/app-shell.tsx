@@ -3,7 +3,14 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { useQueryClient } from '@tanstack/react-query';
+import { TourProvider } from '@/lib/tour/tour-context';
+
+const GuidedTour = dynamic(
+  () => import('@/components/tour/guided-tour').then((mod) => mod.GuidedTour),
+  { ssr: false }
+);
 import {
   House,
   Package,
@@ -27,7 +34,7 @@ import { useInstall } from '@/components/install-provider';
 import { signalAppReady } from '@/components/app-ready';
 import { PullToRefresh } from '@/components/pull-to-refresh';
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -364,6 +371,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     key={item.href}
                     href={item.href}
                     data-pill-id={item.href}
+                    data-tour={item.href === '/sell' ? 'nav-sell' : item.href === '/reports' ? 'nav-reports' : undefined}
                     onPointerDown={() => {
                       setPendingHref(item.href);
                       prefetchTab(item.href);
@@ -387,6 +395,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   data-pill-id={item.href}
+                  data-tour={item.href === '/reports' ? 'nav-reports' : undefined}
                   onPointerDown={() => {
                     setPendingHref(item.href);
                     prefetchTab(item.href);
@@ -499,6 +508,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 data-pill-id={item.href}
+                data-tour="nav-sell"
+                data-testid="nav-sell"
                 onPointerDown={() => {
                   setPendingHref(item.href);
                   prefetchTab(item.href);
@@ -533,6 +544,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               data-pill-id={item.href}
+              data-tour={item.href === '/reports' ? 'nav-reports' : undefined}
               onPointerDown={() => {
                 setPendingHref(item.href);
                 prefetchTab(item.href);
@@ -555,6 +567,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Global Add Item Drawer */}
       <AddItemDrawer open={addItemOpen} onOpenChange={setAddItemOpen} />
+
+      {/* Interactive Guided Tour */}
+      <GuidedTour />
     </div>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <TourProvider>
+      <AppShellInner>{children}</AppShellInner>
+    </TourProvider>
   );
 }

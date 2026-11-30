@@ -13,6 +13,7 @@ import { persistQueryCache } from '@/lib/query/cache-persister';
 import { useItems, useCustomers } from '@/lib/query/hooks';
 import { SellSkeleton } from '@/components/skeletons';
 import { PriceSheet } from '@/components/price-sheet';
+import { useTour } from '@/lib/tour/tour-context';
 import { invalidateAfterMutation, optimisticUpdateOnSale } from '@/lib/query/invalidate';
 import {
   Select,
@@ -53,6 +54,7 @@ interface SelectedItemEntry {
 
 export default function SellPage() {
   const queryClient = useQueryClient();
+  const { tourStep, nextStep, goToStep } = useTour();
   const [mode, setMode] = useState<'tap' | 'speak' | 'snap' | 'type'>('tap');
   const sellModeRef = useRef<HTMLDivElement>(null);
 
@@ -189,6 +191,10 @@ export default function SellPage() {
       }
       return next;
     });
+
+    if (tourStep === 3) {
+      nextStep();
+    }
   };
 
   const handleIncrement = (itemId: string, maxQty: number, e: React.MouseEvent) => {
@@ -279,6 +285,9 @@ export default function SellPage() {
     setUndoBatchId(batchId);
     setUndoToastVisible(true);
     setTimeout(() => setUndoToastVisible(false), 8000);
+    if (tourStep === 4) {
+      nextStep();
+    }
 
     // Reset selection and close sheet
     setSelectedItemsMap(new Map());
@@ -329,6 +338,9 @@ export default function SellPage() {
     const batchToVoid = undoBatchId;
     setUndoToastVisible(false);
     setUndoBatchId(null);
+    if (tourStep === 5) {
+      goToStep(6);
+    }
 
     try {
       await fetch(`/api/batches/${batchToVoid}/void`, { method: 'POST' });
@@ -620,7 +632,7 @@ export default function SellPage() {
               ? `First sale recorded: ${formatMoney(lastSaleAmountMinor)}. Well done.`
               : 'Sale recorded successfully'}
           </span>
-          <Button size="sm" variant="secondary" onClick={handleUndo} className="h-7 gap-1 text-xs font-semibold">
+          <Button size="sm" variant="secondary" data-tour="undo-toast" onClick={handleUndo} className="h-7 gap-1 text-xs font-semibold">
             <Undo2 className="h-3.5 w-3.5" /> Undo
           </Button>
         </div>
@@ -746,6 +758,7 @@ export default function SellPage() {
                             }
                           }}
                           data-item-tile="true"
+                          data-tour={item.id === firstPricedItem?.id ? 'sell-first-item' : undefined}
                           className={`relative rounded-[var(--r-md)] border p-3 flex flex-col justify-between min-h-[104px] cursor-pointer transition-all hit-slop select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] ${
                             !hasPrice
                               ? 'border-[var(--warning)]/60 bg-[var(--accent-soft)]/20 hover:bg-[var(--accent-soft)]/30'
@@ -877,6 +890,7 @@ export default function SellPage() {
                     <Button
                       type="button"
                       size="sm"
+                      data-tour="sell-save-button"
                       onClick={() => setRecordSheetOpen(true)}
                       className="bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] font-semibold text-xs gap-1.5 shadow-sm px-4 h-9"
                     >
@@ -1221,6 +1235,7 @@ export default function SellPage() {
             </Button>
             <Button
               type="button"
+              data-tour="sell-save-button"
               disabled={savingBatch || selectedList.length === 0}
               onClick={handleCommitBatchSale}
               className="flex-1 bg-[var(--brand)] text-[var(--on-brand)] hover:bg-[var(--brand-hover)] text-xs font-semibold gap-1.5"

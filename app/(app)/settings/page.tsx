@@ -336,8 +336,10 @@ export default function SettingsPage() {
           onClick={() => {
             try {
               localStorage.removeItem('tallo.tour_seen');
+              localStorage.setItem('tallo.tour_step', '1');
+              window.dispatchEvent(new CustomEvent('tallo-start-tour'));
             } catch {}
-            router.push('/home?tour=1');
+            router.push('/home');
           }}
           className="gap-2 text-xs font-semibold h-9"
         >

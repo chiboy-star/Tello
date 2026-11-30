@@ -492,7 +492,7 @@ export default function StockPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
-                  {filteredItems.map((item: any) => {
+                  {filteredItems.map((item: any, idx: number) => {
                     const days = item.forecast?.daysLeft;
                     const isOut = Number(item.current_qty) <= 0;
                     const isLow = !isOut && days !== null && days !== undefined && days <= 7;
@@ -527,7 +527,10 @@ export default function StockPage() {
                             {item.current_qty} {item.unit}
                           </span>
                         </td>
-                        <td className="p-3.5 sm:px-4 text-[var(--text-muted)] tabular-nums">
+                        <td
+                          data-tour={idx === 0 ? 'stock-days-left' : undefined}
+                          className="p-3.5 sm:px-4 text-[var(--text-muted)] tabular-nums"
+                        >
                           {days !== null && days !== undefined ? (
                             <div className="flex items-center gap-2">
                               <div className="w-12 h-1 rounded-full bg-[var(--surface-2)] overflow-hidden">

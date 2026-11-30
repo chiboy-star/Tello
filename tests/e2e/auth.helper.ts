@@ -13,7 +13,7 @@ export const TEST_USER: TestUser = {
   name: 'E2E Tester',
 };
 
-async function ensureStock() {
+export async function ensureStock(itemName?: string, minQty: number = 20) {
   try {
     const dotenv = await import('dotenv');
     dotenv.config({ path: '.env.local' });

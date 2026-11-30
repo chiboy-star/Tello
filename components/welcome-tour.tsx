@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { ChevronRight, ChevronLeft, Check } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Check, Sparkles } from 'lucide-react';
 
 interface WelcomeTourProps {
   initialOpen?: boolean;
@@ -110,13 +110,23 @@ export function WelcomeTour({ initialOpen = false, onFinish }: WelcomeTourProps)
     onFinish?.();
   }, [markTourSeen, onFinish]);
 
+  const handleStartGuide = useCallback(() => {
+    setIsOpen(false);
+    try {
+      localStorage.removeItem('tallo.tour_seen');
+      localStorage.setItem('tallo.tour_step', '1');
+      window.dispatchEvent(new CustomEvent('tallo-start-tour'));
+    } catch {}
+    onFinish?.();
+  }, [onFinish]);
+
   const handleNext = useCallback(() => {
     if (currentIdx < CARDS.length - 1) {
       setCurrentIdx((prev) => prev + 1);
     } else {
-      handleClose();
+      handleStartGuide();
     }
-  }, [currentIdx, handleClose]);
+  }, [currentIdx, handleStartGuide]);
 
   const handleBack = useCallback(() => {
     if (currentIdx > 0) {
@@ -240,14 +250,14 @@ export function WelcomeTour({ initialOpen = false, onFinish }: WelcomeTourProps)
           <Button
             type="button"
             onClick={handleNext}
-            aria-label={isLast ? 'Got it' : 'Next'}
-            data-testid="tour-next-button"
+            aria-label={isLast ? 'Show me around' : 'Next'}
+            data-testid={isLast ? 'tour-start-guide-button' : 'tour-next-button'}
             className="h-11 min-h-[44px] px-6 text-sm font-semibold bg-[#0E7C57] text-white hover:bg-[#0B6446] gap-1 flex-1 sm:flex-initial justify-center"
           >
             {isLast ? (
               <>
-                <Check className="w-4 h-4" />
-                Got it
+                <Sparkles className="w-4 h-4" />
+                Show me around
               </>
             ) : (
               <>

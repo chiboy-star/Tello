@@ -109,7 +109,7 @@ export default function DebtsPage() {
             Track customer credit balances, log repayments, and send payment reminders
           </p>
         </div>
-        <Button onClick={() => setShowAddCustomer(true)} className="gap-2 font-semibold">
+        <Button onClick={() => setShowAddCustomer(true)} data-tour="debts-add-customer" className="gap-2 font-semibold">
           <Plus className="h-4 w-4" /> Add Customer
         </Button>
       </div>

@@ -61,7 +61,9 @@ In Supabase Dashboard > Authentication > Email Settings:
    - Inserts 8 missing baseline everyday staples (`Eggs`, `Yam`, `Plantain`, `Onions`, `Tomatoes`, `Fresh Pepper`, `Biro (Ballpoint Pen)`, `Recharge Card`) into `catalog_items` if absent.
    - Adds `tour_seen_at` (timestamptz) and `default_profit_margin_percent` (integer default 20) to `profiles`.
    - Adds `sell_price_source` check constraint to `items`.
-5. `supabase/seed.sql`
+5. `supabase/migrations/20261130000000_tour_step.sql`
+   - Adds `tour_step` (integer default 0) to `profiles` for interactive guided tour progress tracking.
+6. `supabase/seed.sql`
    - Truncates `catalog_items` and populates 83 standard consumer retail catalog items across 5 categories (`everyday`, `food`, `drinks`, `household`, `personal_care`) with packaging metadata, single retail units, and aliases.
 
 ### Execution Order for a FRESH Supabase Project
@@ -70,7 +72,8 @@ Run the files in the Supabase SQL Editor in exact sequence:
 2. `supabase/migrations/20261121000001_catalog_prices.sql`
 3. `supabase/migrations/20261123000000_stock_rules_and_purchases.sql`
 4. `supabase/migrations/20261129000000_retail_units_and_pack_size.sql`
-5. `supabase/seed.sql`
+5. `supabase/migrations/20261130000000_tour_step.sql`
+6. `supabase/seed.sql`
 
 ### Execution Order for an EXISTING Supabase Project
 If the existing database has already run `init_schema` and `catalog_prices`, execute:
@@ -83,6 +86,8 @@ If the existing database has already run `init_schema` and `catalog_prices`, exe
    - Inserts missing staples (`Eggs`, `Yam`, `Plantain`, `Onions`, `Tomatoes`, `Fresh Pepper`, `Biro (Ballpoint Pen)`, `Recharge Card`).
    - Adds `tour_seen_at` and `default_profit_margin_percent` to `profiles`.
    - Adds `sell_price_source` check constraint to `items`.
+3. `supabase/migrations/20261130000000_tour_step.sql`
+   - Adds `tour_step` to `profiles`.
 
 ---
 
